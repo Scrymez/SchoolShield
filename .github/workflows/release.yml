@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release (e.g. v2.9.0); empty = current ref'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zip openssl perl
+      - name: Cache prerequisites (VC++ runtime, AI model)
+        uses: actions/cache@v4
+        with:
+          path: ~/.schoolshield/prereq
+          key: prereq-${{ hashFiles('src/Shared/Release.cs') }}
+      - name: Restore signing key if the repository secret is configured
+        id: key
+        env:
+          SS_SIGNING_KEY: ${{ secrets.SS_SIGNING_KEY }}
+        run: |
+          mkdir -p ~/.schoolshield
+          if [ -n "$SS_SIGNING_KEY" ]; then
+            printf '%s\n' "$SS_SIGNING_KEY" > ~/.schoolshield/signing-key.pem
+            chmod 600 ~/.schoolshield/signing-key.pem
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::SS_SIGNING_KEY is not set: the release will be a DRAFT without signatures (the updater will refuse such files)."
+          fi
+      - name: Tag must match the project version
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then TAG="${{ inputs.tag }}"; fi
+          VER="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/SchoolShield/SchoolShield.csproj | head -1)"
+          echo "Tag $TAG, project version $VER"
+          if [ "${TAG#v}" != "$VER" ]; then
+            echo "::error::Tag $TAG does not match version $VER in SchoolShield.csproj"; exit 1
+          fi
+      - name: Build
+        run: |
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then bash tools/build.sh; else bash tools/build.sh --no-sign; fi
+      - name: Publish GitHub Release
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then TAG="${{ inputs.tag }}"; fi
+          ARGS=()
+          for f in dist/SchoolShield-Setup-*.exe dist/SchoolShield-Setup-*.exe.sig dist/SchoolShield-Setup-*.exe.sha256 \
+                   dist/schoolshield-teacher_*_all.deb dist/schoolshield-teacher_*_all.deb.sig dist/schoolshield-teacher_*_all.deb.sha256; do
+            [ -f "$f" ] && ARGS+=("$f")
+          done
+          EXTRA=()
+          if [ "${{ steps.key.outputs.signed }}" != "true" ]; then EXTRA+=(--draft); fi
+          gh release create "$TAG" "${ARGS[@]}" --title "SchoolShield ${TAG#v}" --generate-notes "${EXTRA[@]}"

@@ -3,7 +3,9 @@
 
     python3 linux/packaging/build_deb.py [--out dist]
 
-Пакет Architecture: all (Python без компиляции). Содержимое задаёт список FILES ниже.
+Package: Architecture: all (Python без компиляции). Содержимое задаёт список FILES ниже.
+Редакция (учитель или ученик) выбирается при установке вопросом debconf (шаблон templates); файл
+/etc/schoolshield/config.json создаёт postinst, поэтому он не conffile и при обновлении не теряется.
 """
 
 import argparse
@@ -29,22 +31,32 @@ Priority: optional
 Architecture: all
 Maintainer: Латипов С.А. <noreply@users.noreply.github.com>
 Installed-Size: {size}
+Pre-Depends: debconf (>= 0.5) | debconf-2.0
 Depends: python3 (>= 3.8), python3-gi, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, wmctrl, libnotify-bin, policykit-1 | polkitd, openssl, network-manager, xdg-utils, libglib2.0-bin
 Recommends: python3-pil, python3-numpy, python3-venv, pulseaudio-utils, libreoffice
 Suggests: wine, bottles
 Homepage: https://github.com/Scrymez/SchoolShield
-Description: SchoolShield, редакция «Учитель»: фильтр 18+ и Центр учителя
- Для компьютеров учителей на Linux Mint. Закрывается только материал 18+ (порно, эротика):
- семейный DNS-фильтр, политики Chrome, Chromium, Edge, Brave, Firefox, список в /etc/hosts,
- охрана окон и необязательный локальный ИИ-фильтр экрана. Установка программ и всё остальное
- не ограничиваются. Центр учителя собирает программы, документы, файлы, Wi-Fi и звук в одном окне.
+Description: SchoolShield: фильтр 18+ и Центр учителя (редакция выбирается при установке)
+ Для компьютеров учителей или учеников на Linux Mint. При установке спрашивается редакция:
+ «Учитель» — обычный рабочий стол, закрыт только материал 18+ (семейный DNS-фильтр, политики
+ браузеров, список в /etc/hosts, охрана окон и необязательный локальный ИИ-фильтр экрана);
+ «Ученик» — то же самое, плюс закрыты игры. Установка программ и всё остальное не ограничиваются.
+ Центр учителя собирает программы, документы, файлы, Wi-Fi, экран и звук в одном окне.
 """
 
+TEMPLATES = """Template: schoolshield/edition
+Type: select
+Choices: teacher, student
+Default: teacher
+Description: Редакция SchoolShield на этом компьютере:
+ Учитель — обычный рабочий стол, закрыт только материал 18+.
+ Ученик — то же самое, плюс запрещены игры.
+ Выбор можно изменить позже: sudo dpkg-reconfigure schoolshield-teacher
+"""
 
 def version():
     with open(os.path.join(PKG_SRC, "__init__.py"), encoding="utf-8") as f:
         return re.search(r'VERSION\s*=\s*"([^"]+)"', f.read()).group(1)
-
 
 def collect():
     """[(путь в пакете, содержимое bytes, права)]"""
@@ -68,15 +80,14 @@ def collect():
     cfg = os.path.join(REPO, "config")
     add("usr/share/schoolshield-teacher/config/blocklist.txt", read(os.path.join(cfg, "blocklist.txt")))
     add("usr/share/schoolshield-teacher/config/badwords-teacher.txt", read(os.path.join(cfg, "badwords-teacher.txt")))
+    add("usr/share/schoolshield-teacher/config/gamewords.txt", read(os.path.join(cfg, "gamewords.txt")))
     add("usr/share/applications/schoolshield-teacher.desktop", read(os.path.join(FILES_DIR, "schoolshield-teacher.desktop")))
     add("etc/xdg/autostart/schoolshield-teacher-guard.desktop", read(os.path.join(FILES_DIR, "schoolshield-teacher-guard.desktop")))
     add("usr/share/polkit-1/actions/ru.schoolshield.teacher.policy", read(os.path.join(FILES_DIR, "ru.schoolshield.teacher.policy")))
     add("usr/share/icons/hicolor/scalable/apps/schoolshield-teacher.svg", read(os.path.join(FILES_DIR, "schoolshield-teacher.svg")))
     add("usr/share/doc/schoolshield-teacher/copyright", read(os.path.join(FILES_DIR, "copyright")))
     add("usr/share/doc/schoolshield-teacher/README.md", read(os.path.join(REPO, "linux", "README.md")))
-    add("etc/schoolshield/config.json", b'{\n  "edition": "teacher",\n  "dns": "AdGuardFamily"\n}\n')
     return items
-
 
 def _tarinfo(name, size=0, mode=0o644, is_dir=False):
     ti = tarfile.TarInfo(name)
@@ -87,7 +98,6 @@ def _tarinfo(name, size=0, mode=0o644, is_dir=False):
     ti.mtime = EPOCH
     ti.type = tarfile.DIRTYPE if is_dir else tarfile.REGTYPE
     return ti
-
 
 def make_tar_gz(entries, dirs=()):
     """entries: [(имя, bytes, mode)]. Возвращает сжатый tar без отметок времени и владельцев."""
@@ -102,7 +112,6 @@ def make_tar_gz(entries, dirs=()):
         gz.write(raw.getvalue())
     return out.getvalue()
 
-
 def ar_member(name, data):
     # Как у dpkg-deb: имя без завершающего «/», дополненное пробелами до 16 знаков.
     header = "%-16s%-12d%-6d%-6d%-8s%-10d`\n" % (name, EPOCH, 0, 0, "100644", len(data))
@@ -110,7 +119,6 @@ def ar_member(name, data):
     if len(data) % 2:
         body += b"\n"
     return body
-
 
 def build(out_dir):
     ver = version()
@@ -122,7 +130,7 @@ def build(out_dir):
     control_files = [
         ("control", CONTROL.format(version=ver, size=size_kb).encode("utf-8"), 0o644),
         ("md5sums", md5s, 0o644),
-        ("conffiles", b"/etc/schoolshield/config.json\n", 0o644),
+        ("templates", TEMPLATES.encode("utf-8"), 0o644),
     ]
     for script in ("postinst", "prerm", "postrm"):
         with open(os.path.join(FILES_DIR, script), "rb") as f:
@@ -137,7 +145,6 @@ def build(out_dir):
     with open(path, "wb") as f:
         f.write(deb)
     return path
-
 
 def verify(path):
     """Читает собранный .deb обратно: структура ar, обязательные файлы, md5sums."""
@@ -156,20 +163,21 @@ def verify(path):
     assert members["debian-binary"] == b"2.0\n"
     ctl = tarfile.open(fileobj=io.BytesIO(members["control.tar.gz"]), mode="r:gz")
     names = {m.name for m in ctl.getmembers()}
-    assert {"./control", "./md5sums", "./postinst", "./prerm", "./postrm", "./conffiles"} <= names, names
+    assert {"./control", "./md5sums", "./postinst", "./prerm", "./postrm", "./templates"} <= names, names
+    assert b"schoolshield/edition" in ctl.extractfile("./templates").read(), "в шаблоне debconf нет вопроса о редакции"
     data = tarfile.open(fileobj=io.BytesIO(members["data.tar.gz"]), mode="r:gz")
     files = {m.name[2:]: m for m in data.getmembers() if m.isfile()}
     for must in ("usr/bin/schoolshield-teacher", "usr/lib/schoolshield-teacher/run.py", "usr/lib/schoolshield-teacher/schoolshield_teacher/__main__.py",
                  "usr/lib/schoolshield-teacher/schoolshield_teacher/ui/index.html", "usr/share/schoolshield-teacher/config/blocklist.txt",
-                 "usr/share/schoolshield-teacher/config/badwords-teacher.txt", "etc/schoolshield/config.json"):
+                 "usr/share/schoolshield-teacher/config/badwords-teacher.txt"):
         assert must in files, "в пакете нет " + must
+    assert "etc/schoolshield/config.json" not in files, "config.json должен создавать postinst, а не пакет"
     assert not any("demo.py" in n or "tests" in n for n in files), "в пакет попали лишние файлы"
     assert all(m.uid == 0 and m.gid == 0 for m in data.getmembers()), "владелец не root"
     for line in ctl.extractfile("./md5sums").read().decode().splitlines():
         digest, _, rel = line.partition("  ")
         assert hashlib.md5(data.extractfile("./" + rel).read()).hexdigest() == digest, "md5 не совпал: " + rel
     return len(files)
-
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

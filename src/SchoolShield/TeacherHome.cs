@@ -69,6 +69,7 @@ namespace SchoolShield
     internal sealed class BigTile : Control, IEnterAnimated
     {
         public string Title, Subtitle, Glyph;
+        public string Tip { set { Fx.Tip(this, value); } }
         public event EventHandler Activated;
         private readonly AnimValue hover;
         private readonly AnimValue press;
@@ -304,6 +305,10 @@ namespace SchoolShield
             flash.Set("Флешка: проверяю…", Theme.Muted);
             sound.Set("Звук", Theme.Muted);
             filter.Set("Защита 18+ включена", Theme.Success);
+            Fx.Tip(wifi, "Показывает, к какой сети вы подключены");
+            Fx.Tip(flash, "Показывает, вставлена ли флешка");
+            Fx.Tip(sound, "Показывает громкость звука");
+            Fx.Tip(filter, "Единственное ограничение на этом компьютере: материалы 18+ закрыты");
             chips.Controls.Add(wifi); chips.Controls.Add(flash); chips.Controls.Add(sound); chips.Controls.Add(filter);
             root.Controls.Add(chips);
 
@@ -327,6 +332,7 @@ namespace SchoolShield
         private void AddTile(string title, string sub, string glyph, EventHandler click)
         {
             BigTile t = new BigTile(title, sub, glyph);
+            t.Tip = TeacherTips.For(title);
             t.Activated += click;
             grid.Controls.Add(t);
         }
@@ -417,6 +423,7 @@ namespace SchoolShield
         {
             MotionButton b = (MotionButton)(primary ? UiKit.Accent(text, click) : UiKit.Flat(text, click));
             b.Glyph = glyph;
+            b.Tip = TeacherTips.For(text);
             b.Font = Fx.Ui(Metrics.Fz(12), primary ? FontStyle.Bold : FontStyle.Regular);
             b.AutoSize = false;
             b.Size = new Size(b.GetPreferredSize(Size.Empty).Width + Metrics.U(10), Metrics.U(54));
@@ -460,6 +467,7 @@ namespace SchoolShield
             pct.Font = Theme.UiFont(Metrics.Fz(14), FontStyle.Bold);
             pct.ForeColor = Theme.Text;
             pct.Text = value + suffix;
+            Fx.Tip(s, "Двигайте ползунок мышью: левее меньше, правее больше");
             s.ValueChanged += delegate { pct.Text = s.Value + suffix; changed(s.Value); };
             row.Controls.Add(s);
             row.Controls.Add(pct);
@@ -484,6 +492,7 @@ namespace SchoolShield
                 mute.Font = Theme.UiFont(Metrics.Fz(12));
                 mute.ForeColor = Theme.Text;
                 mute.Checked = AudioControl.Muted;
+                Fx.Tip(mute, "Выключить звук совсем или включить обратно");
                 mute.CheckedChanged += delegate { AudioControl.Muted = mute.Checked; };
                 root.Controls.Add(mute);
             }
@@ -522,6 +531,25 @@ namespace SchoolShield
             tr.Controls.Add(Big("Очень крупный", "", now == "huge", delegate { Main.SetTextSize("huge"); }));
             root.Controls.Add(tr);
 
+            // ---- games: the teacher decides
+            root.Controls.Add(Heading("Игры"));
+            root.Controls.Add(Hint("Решаете вы. Когда игры запрещены, игровые программы и окна игровых сайтов закрываются, а игры пропадают из списка программ. Защита 18+ от этого не зависит."));
+            MotionCheck noGames = new MotionCheck();
+            noGames.Text = "Запретить игры на этом компьютере";
+            noGames.Font = Theme.UiFont(Metrics.Fz(13), FontStyle.Bold);
+            noGames.ForeColor = Theme.Text;
+            noGames.Checked = Main.User.BlockGames;
+            Fx.Tip(noGames, "Включите, чтобы игры на этом компьютере закрывались. Выключите, чтобы снова играть");
+            Label gamesState = Hint(Main.User.BlockGames ? "Сейчас: игры запрещены." : "Сейчас: игры разрешены.");
+            gamesState.Font = Theme.UiFont(Metrics.Fz(12), FontStyle.Bold);
+            noGames.CheckedChanged += delegate
+            {
+                Main.SetTeacherGames(noGames.Checked);
+                gamesState.Text = noGames.Checked ? "Сейчас: игры запрещены." : "Сейчас: игры разрешены.";
+            };
+            root.Controls.Add(noGames);
+            root.Controls.Add(gamesState);
+
             // ---- appearance
             root.Controls.Add(Heading("Оформление"));
             FlowLayoutPanel ar = Row();
@@ -554,6 +582,26 @@ namespace SchoolShield
             pw.Controls.Add(Big("Перезагрузить", "", false, delegate { Main.Power(true); }));
             root.Controls.Add(pw);
 
+            // ---- self-destruct: remove the program completely
+            root.Controls.Add(Heading("Удаление программы"));
+            root.Controls.Add(Hint("Если SchoolShield больше не нужен, его можно полностью удалить с этого компьютера. Сначала программа спросит подтверждение."));
+            FlowLayoutPanel sd = Row();
+            MotionButton del = (MotionButton)UiKit.Danger("Удалить программу SchoolShield…", delegate
+            {
+                using (SelfDestructDialog d = new SelfDestructDialog(Main.Cfg))
+                {
+                    if (d.ShowDialog(FindForm()) == DialogResult.OK) Main.Close();      // the installer deletes the folder we run from: close first
+                }
+            });
+            del.Glyph = "\uE74D";
+            del.Tip = TeacherTips.For("Удалить программу SchoolShield…");
+            del.Font = Fx.Ui(Metrics.Fz(12), FontStyle.Bold);
+            del.AutoSize = false;
+            del.Size = new Size(del.GetPreferredSize(Size.Empty).Width + Metrics.U(10), Metrics.U(54));
+            del.Margin = new Padding(0, 0, Metrics.U(10), Metrics.U(10));
+            sd.Controls.Add(del);
+            root.Controls.Add(sd);
+
             root.Controls.Add(Heading("О компьютере"));
             root.Controls.Add(Hint("Компьютер: " + Environment.MachineName + "   •   Пользователь: " + Environment.UserName));
             root.Controls.Add(Hint("SchoolShield " + AppInfo.VersionString + "   •   " + Release.Author));
@@ -581,6 +629,7 @@ namespace SchoolShield
             this.title = title;
             this.body = body;
             Cursor = Cursors.Hand;
+            Fx.Tip(this, "Нажмите, чтобы показать или скрыть ответ");
             hover = new AnimValue(this, 0);
             Margin = new Padding(0, 0, 0, Metrics.U(10));
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);

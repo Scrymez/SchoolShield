@@ -404,6 +404,24 @@ namespace SchoolShield
             return bmp;
         }
 
+        private static ToolTip tips;
+
+        /// <summary>A hint that appears when the mouse rests on a control (every button has one in the teacher's centre).</summary>
+        public static void Tip(Control c, string text)
+        {
+            if (c == null) return;
+            if (string.IsNullOrEmpty(text)) { if (tips != null) tips.SetToolTip(c, ""); return; }
+            if (tips == null)
+            {
+                tips = new ToolTip();
+                tips.InitialDelay = 350;
+                tips.ReshowDelay = 120;
+                tips.AutoPopDelay = 9000;
+                tips.ShowAlways = true;
+            }
+            tips.SetToolTip(c, text);
+        }
+
         /// <summary>Plays the entrance of everything on a page that knows how, one after another.</summary>
         public static void PlayEnter(Control page)
         {

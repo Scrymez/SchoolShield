@@ -8,7 +8,6 @@ from . import apps, apply as apply_mod, system
 
 _ICON_DIR = None
 
-
 def _fake_apps():
     items = [
         ("libreoffice-writer", "LibreOffice Writer", "Текстовый редактор", "office", False),
@@ -44,7 +43,6 @@ def _fake_apps():
     return [{"id": i, "name": n, "generic": g, "category": c, "windows": w, "icon": i, "exec": i, "path": "/demo/" + i + ".desktop", "terminal": False}
             for i, n, g, c, w in items]
 
-
 def _icon(name):
     global _ICON_DIR
     if _ICON_DIR is None:
@@ -58,7 +56,6 @@ def _icon(name):
             f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="%s"/>'
                     '<text x="24" y="32" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#07101e">%s</text></svg>' % (color, letter))
     return path
-
 
 def _docs(kinds, limit=400, max_depth=4, roots=None):
     now = int(time.time())
@@ -77,7 +74,6 @@ def _docs(kinds, limit=400, max_depth=4, roots=None):
             res.append({"path": "/demo/" + n, "name": n, "kind": k, "modified": now - 86400 * (i + 1) * 2, "folder": folder})
     res.sort(key=lambda x: -x["modified"])
     return res
-
 
 def install():
     fake = _fake_apps()
@@ -100,3 +96,5 @@ def install():
         "version": "demo", "applied": True, "browsers_chromium": ["/etc/opt/chrome/policies/managed", "/etc/chromium/policies/managed"],
         "browsers_firefox": ["/usr/lib/firefox/distribution"], "hosts": True, "dns_provider": "AdGuardFamily", "dns_configured": True, "dns_live": True,
     }
+    # Мониторы и Bluetooth не подменяются: это настоящие устройства, которых на маке нет. Пусть демо честно
+    # показывает «не найдено», а не выдуманные наушники.

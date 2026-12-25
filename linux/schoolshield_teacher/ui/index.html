@@ -5,129 +5,277 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Центр учителя</title>
 <style>
+/* ============================================================
+   Центр учителя · стекло, минимум, крупные скругления.
+   Тяжёлые эффекты (backdrop-filter, тени, анимации) отключаются
+   классом .lite: он ставится сам на слабых ПК и по настройке системы.
+   ============================================================ */
 :root {
-  /* the colours of интеллектшкола.рф: purple #7e22ce to indigo #4338ca on white and lilac */
-  --bg: #f9f7ff; --side: #f3edff; --card: #ffffff; --card2: #f3e8ff; --line: #ded7f0; --text: #1f2937; --muted: #586073;
-  --accent: #7e22ce; --accent2: #4338ca; --on-accent: #ffffff; --ok: #059669; --warn: #b45309; --bad: #be123c;
-  --grad: linear-gradient(90deg, #7e22ce, #4338ca); --sel: #ede0f8; --sel2: #dcc4f3; --ring: rgba(126, 34, 206, .22); --okbg: #e3f5ee; --radius: 1.1rem; --shadow: 0 .6rem 1.8rem rgba(76, 29, 149, .14);
+  color-scheme: light;
+  --bg: #f6f4ff;
+  --side: rgba(255,255,255,.55);
+  --card: rgba(255,255,255,.66);
+  --card2: rgba(124,58,237,.08);
+  --line: rgba(30,20,80,.10);
+  --text: #1b1830;
+  --muted: #6b6790;
+  --accent: #7c3aed;
+  --accent2: #4f46e5;
+  --on-accent: #ffffff;
+  --ok: #0f9d6b;
+  --warn: #b45309;
+  --bad: #d31e4f;
+  --grad: linear-gradient(120deg, #7c3aed, #4f46e5 60%, #06b6d4);
+  --sel: rgba(124,58,237,.12);
+  --sel2: rgba(124,58,237,.22);
+  --ring: rgba(124,58,237,.22);
+  --okbg: rgba(15,157,107,.10);
+  --radius: 1.25rem;
+  --blur: blur(20px) saturate(160%);
+  --shadow: 0 18px 50px rgba(48,30,110,.12);
+  --shadow-sm: 0 6px 18px rgba(48,30,110,.08);
 }
 :root[data-theme="dark"] {
-  --bg: #151130; --side: #0e0b22; --card: #231d4e; --card2: #342b70; --line: #423980; --text: #f3f4f6; --muted: #b0aad6;
-  --accent: #c084fc; --accent2: #818cf8; --ok: #34d399; --warn: #fbbf24; --bad: #fb7185;
-  --grad: linear-gradient(90deg, #9333ea, #4f46e5); --sel: #392b66; --sel2: #4c3a85; --ring: rgba(192, 132, 252, .3); --okbg: #1d3a45; --shadow: 0 .6rem 1.8rem rgba(0, 0, 0, .45);
+  color-scheme: dark;
+  --bg: #0c0a1c;
+  --side: rgba(255,255,255,.045);
+  --card: rgba(255,255,255,.06);
+  --card2: rgba(255,255,255,.08);
+  --line: rgba(255,255,255,.10);
+  --text: #f1f0ff;
+  --muted: #a7a3cc;
+  --accent: #b794ff;
+  --accent2: #8b9bff;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #fb7185;
+  --grad: linear-gradient(120deg, #8b5cf6, #6366f1 60%, #22d3ee);
+  --sel: rgba(139,92,246,.22);
+  --sel2: rgba(139,92,246,.35);
+  --ring: rgba(183,148,255,.30);
+  --okbg: rgba(52,211,153,.12);
+  --shadow: 0 20px 60px rgba(0,0,0,.45);
+  --shadow-sm: 0 6px 18px rgba(0,0,0,.30);
 }
+html.lite { --blur: none; --shadow: none; --shadow-sm: none; }
+html.lite * { transition: none !important; animation: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
 * { box-sizing: border-box; }
 html { font-size: calc(16px * var(--scale, 1.2)); height: 100%; }
 body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.45 Inter, "Noto Sans", "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+body::before {
+  content: ""; position: fixed; inset: -15%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 8% -10%, rgba(124,58,237,.20), transparent 60%),
+    radial-gradient(55rem 40rem at 105% 10%, rgba(6,182,212,.14), transparent 60%),
+    radial-gradient(50rem 36rem at 50% 120%, rgba(79,70,229,.14), transparent 60%);
+}
+:root[data-theme="dark"] body::before {
+  background:
+    radial-gradient(60rem 40rem at 8% -10%, rgba(139,92,246,.30), transparent 60%),
+    radial-gradient(55rem 40rem at 105% 10%, rgba(34,211,238,.16), transparent 60%),
+    radial-gradient(50rem 36rem at 50% 120%, rgba(79,70,229,.24), transparent 60%);
+}
+html.lite body::before { display: none; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-.app { display: grid; grid-template-columns: 15.5rem 1fr; height: 100vh; }
-@media (max-width: 1000px) { .app { grid-template-columns: 4.6rem 1fr; } .nav .lbl, .brand span, .side .foot { display: none; } .nav { justify-content: center; padding: .8rem 0; } .nav .dot { display: none; } .bell { display: none; } }
+
+/* оболочка: боковое меню можно скрыть */
+.app { --navw: 15.5rem; display: grid; grid-template-columns: var(--navw) 1fr; height: 100vh; transition: grid-template-columns .18s ease; }
+.app.nav-hidden { --navw: 0; }
+.app.nav-hidden .side { padding: 0; border-right: 0; overflow: hidden; }
+.app.nav-hidden .brand, .app.nav-hidden #nav, .app.nav-hidden .foot { opacity: 0; pointer-events: none; }
+@media (max-width: 1000px) { .app { --navw: 4.6rem; } .nav .lbl, .brand .name, .side .foot { display: none; } .nav { justify-content: center; padding: .8rem 0; } .nav .dot { display: none; } .bell { display: none; } }
+
 /* sidebar */
-.side { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 1rem .7rem; gap: .25rem; overflow: auto; }
-.brand { display: flex; align-items: center; gap: .65rem; padding: .3rem .6rem 1.1rem; font-weight: 800; font-size: 1.15rem; }
-.brand svg { width: 2.2rem; height: 2.2rem; flex: none; }
-.nav { position: relative; display: flex; align-items: center; gap: .8rem; width: 100%; padding: .75rem .8rem; border: 0; background: transparent; border-radius: .8rem; text-align: left; font-size: 1rem; font-weight: 500; transition: background .18s, transform .18s; }
+.side {
+  background: var(--side); border-right: 1px solid var(--line);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  display: flex; flex-direction: column; padding: 1rem .7rem; gap: .25rem; overflow: auto;
+  transition: padding .18s ease, opacity .18s ease;
+}
+.brand { display: flex; align-items: center; gap: .65rem; padding: .3rem .6rem 1.1rem; font-weight: 800; font-size: 1.1rem; min-width: 0; }
+.brand .logo { width: 2.2rem; height: 2.2rem; flex: none; display: grid; place-items: center; }
+.brand .logo svg { width: 100%; height: 100%; }
+.brand .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav { position: relative; display: flex; align-items: center; gap: .8rem; width: 100%; padding: .75rem .8rem; border: 0; background: transparent; border-radius: .9rem; text-align: left; font-size: 1rem; font-weight: 500; transition: background .18s, transform .18s; }
 .nav svg { width: 1.35rem; height: 1.35rem; flex: none; opacity: .8; }
 .nav:hover { background: var(--card2); transform: translateX(.15rem); }
-.nav.active { background: var(--grad); color: #fff; font-weight: 700; box-shadow: var(--shadow); }
+.nav.active { background: var(--grad); color: #fff; font-weight: 700; box-shadow: var(--shadow-sm); }
 .nav.active svg { opacity: 1; }
 .nav .dot { margin-left: auto; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ok); }
 .nav .dot.off { background: var(--warn); }
 .grow { flex: 1; }
 .side .foot { color: var(--muted); font-size: .75rem; padding: .5rem .8rem 0; }
+
 /* main */
 .main { display: flex; flex-direction: column; min-width: 0; height: 100vh; }
-.top { display: flex; align-items: center; gap: 1rem; padding: .9rem 1.6rem; border-bottom: 1px solid var(--line); }
-.top h1 { margin: 0; font-size: 1.5rem; white-space: nowrap; letter-spacing: -.01em; animation: rise .35s both; }
+.top {
+  display: flex; align-items: center; gap: .8rem; padding: .9rem 1.6rem;
+  border-bottom: 1px solid var(--line); margin: .8rem .9rem 0; border-radius: 1.1rem;
+  background: var(--card); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.navbtn { padding: .45rem; border-radius: .8rem; }
+.navbtn svg { width: 1.3rem; height: 1.3rem; }
+.top h1 { margin: 0; font-size: 1.45rem; white-space: nowrap; letter-spacing: -.01em; animation: rise .35s both; }
 .search { flex: 1; max-width: 32rem; min-width: 11rem; position: relative; }
 .search input { width: 100%; padding: .65rem 1rem .65rem 2.6rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); outline: none; transition: border-color .15s, box-shadow .15s; }
 .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 .25rem var(--ring); }
 .search svg { position: absolute; left: .85rem; top: .7rem; width: 1.2rem; height: 1.2rem; color: var(--muted); }
 .bell { color: var(--muted); font-size: .9rem; white-space: nowrap; }
 .bell b { color: var(--text); }
-.clock { font-size: 1.5rem; font-weight: 800; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; }
-.content { flex: 1; overflow: auto; padding: 1.5rem 1.6rem 3rem; }
+.clock { font-size: 1.4rem; font-weight: 800; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; }
+.content { flex: 1; overflow: auto; padding: 1.1rem 1.4rem 3rem; }
 .content > div { animation: rise .35s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(.7rem); } }
-h2 { margin: 0 0 .8rem; font-size: 1.2rem; }
+h2 { margin: 0 0 .8rem; font-size: 1.15rem; }
 .sub { color: var(--muted); margin: -.4rem 0 1rem; }
 .row { display: flex; gap: .8rem; flex-wrap: wrap; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; }
-/* hero, like the school's website */
-.hero { position: relative; overflow: hidden; border-radius: 1.5rem; padding: 1.8rem 2rem; color: #fff; margin-bottom: 1.2rem; background: linear-gradient(120deg, #312e81 0%, #1e40af 50%, #581c87 100%); box-shadow: var(--shadow); }
-.hero::before, .hero::after { content: ""; position: absolute; border-radius: 999px; background: rgba(255, 255, 255, .13); }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1rem 1.2rem; box-shadow: var(--shadow-sm);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+
+/* hero */
+.hero {
+  position: relative; overflow: hidden; border-radius: 1.6rem; padding: 1.7rem 2rem; color: #fff; margin-bottom: 1.1rem;
+  background: linear-gradient(120deg, #4c1d95 0%, #3730a3 55%, #0e7490 100%);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.hero::before, .hero::after { content: ""; position: absolute; border-radius: 999px; background: rgba(255,255,255,.12); }
 .hero::before { width: 14rem; height: 5rem; right: 6rem; top: 1rem; transform: rotate(-12deg); }
 .hero::after { width: 9rem; height: 9rem; right: -2rem; bottom: -3rem; }
+html.lite .hero::before, html.lite .hero::after { display: none; }
 .hero .big { font-size: 2rem; font-weight: 800; position: relative; }
-.hero .what { opacity: .85; position: relative; margin-top: .2rem; font-size: 1.1rem; }
+.hero .what { opacity: .85; position: relative; margin-top: .2rem; font-size: 1.05rem; }
+
+/* chips */
 .chips { display: flex; gap: .55rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.chip { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font-size: .95rem; font-weight: 600; transition: background .15s, transform .15s; }
+.chip {
+  display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--card); color: var(--text); font-size: .95rem; font-weight: 600;
+  transition: background .15s, transform .15s; white-space: nowrap;
+}
 button.chip:hover { background: var(--card2); transform: translateY(-1px); }
 .chip .d { width: .7rem; height: .7rem; border-radius: 50%; background: var(--muted); }
-.chip.ok .d { background: var(--ok); } .chip.warn .d { background: var(--warn); }
+.chip.ok .d { background: var(--ok); }
+.chip.warn .d { background: var(--warn); }
 .chip.active { background: var(--grad); color: #fff; border-color: transparent; }
-/* big tiles of the home page */
-.big-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; margin-bottom: 1.6rem; }
-.big-tile { display: flex; align-items: center; gap: 1.1rem; padding: 1.15rem 1.3rem; background: var(--card); border: 1.5px solid var(--line); border-radius: 1.3rem; text-align: left; box-shadow: 0 .2rem .8rem rgba(76, 29, 149, .06); transition: transform .18s, box-shadow .18s, border-color .18s; animation: rise .45s both; }
+
+/* home tiles */
+.big-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.big-tile {
+  display: flex; align-items: center; gap: 1.1rem; padding: 1.15rem 1.3rem;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 1.4rem; text-align: left;
+  box-shadow: var(--shadow-sm);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+  transition: transform .18s, box-shadow .18s, border-color .18s; animation: rise .45s both;
+}
 .big-tile:hover { transform: translateY(-.25rem); border-color: var(--accent); box-shadow: var(--shadow); }
 .big-tile:active { transform: scale(.98); }
-.big-tile .ic { width: 4.2rem; height: 4.2rem; flex: none; border-radius: 50%; background: var(--grad); display: grid; place-items: center; color: #fff; }
-.big-tile .ic svg { width: 2rem; height: 2rem; }
-.big-tile .t { font-size: 1.15rem; font-weight: 800; }
-.big-tile .s { color: var(--muted); font-size: .92rem; margin-top: .15rem; }
+.big-tile .ic { width: 4rem; height: 4rem; flex: none; border-radius: 50%; background: var(--grad); display: grid; place-items: center; color: #fff; }
+.big-tile .ic svg { width: 1.9rem; height: 1.9rem; }
+.big-tile .t { font-size: 1.1rem; font-weight: 800; }
+.big-tile .s { color: var(--muted); font-size: .9rem; margin-top: .15rem; }
+
 /* small tiles (programs) */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: .9rem; }
-.tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1.1rem .6rem .9rem; background: var(--card); border: 1.5px solid var(--line); border-radius: 1.1rem; text-align: center; min-height: 8rem; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: .6rem;
+  padding: 1.1rem .6rem .9rem; background: var(--card); border: 1.5px solid var(--line); border-radius: 1.25rem;
+  text-align: center; min-height: 8rem; transition: transform .15s, border-color .15s, box-shadow .15s;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
 .tile:hover { transform: translateY(-.2rem); border-color: var(--accent); box-shadow: var(--shadow); }
-.tile .ico { width: 3.3rem; height: 3.3rem; display: grid; place-items: center; border-radius: .9rem; overflow: hidden; background: var(--card2); font-weight: 800; font-size: 1.4rem; color: var(--accent); }
+.tile .ico { width: 3.3rem; height: 3.3rem; display: grid; place-items: center; border-radius: 1rem; overflow: hidden; background: var(--card2); font-weight: 800; font-size: 1.4rem; color: var(--accent); }
 .tile .ico img { width: 3.3rem; height: 3.3rem; object-fit: contain; }
 .tile .nm { font-size: .9rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
-.tile .star { position: absolute; top: .3rem; right: .3rem; width: 1.8rem; height: 1.8rem; border-radius: .5rem; border: 0; background: transparent; color: var(--muted); opacity: 0; font-size: 1.1rem; }
+.tile .star { position: absolute; top: .3rem; right: .3rem; width: 1.8rem; height: 1.8rem; border-radius: .6rem; border: 0; background: transparent; color: var(--muted); opacity: 0; font-size: 1.1rem; }
 .tile:hover .star, .tile .star.on { opacity: 1; }
 .tile .star.on { color: var(--warn); }
-.tile .badge { position: absolute; top: .45rem; left: .45rem; font-size: .62rem; padding: .1rem .4rem; border-radius: .4rem; background: var(--card2); color: var(--muted); }
+.tile .badge { position: absolute; top: .45rem; left: .45rem; font-size: .62rem; padding: .1rem .45rem; border-radius: .5rem; background: var(--card2); color: var(--muted); }
+
+/* lists */
 .list { display: flex; flex-direction: column; gap: .5rem; }
-.item { display: flex; align-items: center; gap: .9rem; padding: .7rem .9rem; background: var(--card); border: 1px solid var(--line); border-radius: .85rem; width: 100%; text-align: left; transition: background .12s, border-color .12s; }
-.item:hover { background: var(--card2); }
-.item .ic { width: 2.2rem; height: 2.2rem; border-radius: .6rem; background: var(--card2); display: grid; place-items: center; color: var(--accent); flex: none; }
+.item {
+  display: flex; align-items: center; gap: .9rem; padding: .7rem .9rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: 1rem; width: 100%; text-align: left;
+  transition: background .12s, border-color .12s, transform .12s;
+}
+.item:hover { background: var(--card2); border-color: var(--accent); }
+.item .ic { width: 2.2rem; height: 2.2rem; border-radius: .7rem; background: var(--card2); display: grid; place-items: center; color: var(--accent); flex: none; }
 .item .ic svg { width: 1.2rem; height: 1.2rem; }
 .item .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .m { color: var(--muted); font-size: .85rem; white-space: nowrap; }
-.btn { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1.2rem; border-radius: .85rem; border: 1.5px solid var(--line); background: var(--card); font-weight: 600; transition: transform .15s, box-shadow .15s, background .15s; }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1.2rem; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--card); font-weight: 600; white-space: nowrap; flex: none;
+  transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
+}
 .btn svg { width: 1.2rem; height: 1.2rem; flex: none; }
-.btn:hover { background: var(--card2); transform: translateY(-1px); }
+.btn:hover { background: var(--card2); border-color: var(--accent); transform: translateY(-1px); }
 .btn:active { transform: scale(.97); }
 .btn.primary { background: var(--grad); color: #fff; border-color: transparent; font-weight: 700; }
-.btn.primary:hover { box-shadow: 0 .5rem 1.2rem var(--ring); }
+.btn.primary:hover { box-shadow: 0 .6rem 1.4rem var(--ring); }
 .btn.danger { color: var(--bad); }
 .btn.on { border-color: var(--accent); background: var(--sel); color: var(--accent); }
 .btn:disabled { opacity: .5; cursor: default; transform: none; }
-.field { padding: .65rem .85rem; border-radius: .75rem; border: 1.5px solid var(--line); background: var(--card); outline: none; min-width: 0; }
-.field:focus { border-color: var(--accent); }
+.field { padding: .65rem .85rem; border-radius: .85rem; border: 1.5px solid var(--line); background: var(--card); outline: none; min-width: 0; }
+.field:focus { border-color: var(--accent); box-shadow: 0 0 0 .25rem var(--ring); }
+.sortsel { padding: .35rem .7rem; font-size: .9rem; border-radius: 999px; }
 textarea.field { width: 100%; min-height: 12rem; font: .85rem/1.5 "DejaVu Sans Mono", monospace; resize: vertical; }
-.muted { color: var(--muted); } .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); }
+.warn { color: var(--warn); }
+.bad { color: var(--bad); }
 .status { display: grid; grid-template-columns: 1.5rem 1fr; gap: .4rem .8rem; align-items: start; padding: .65rem 0; border-bottom: 1px solid var(--line); }
 .status:last-child { border-bottom: 0; }
 .slider { width: 100%; accent-color: var(--accent); height: 1.8rem; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 @media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } }
-pre.log { background: #0b0820; color: #a7f3d0; padding: .8rem; border-radius: .7rem; font-size: .8rem; max-height: 15rem; overflow: auto; white-space: pre-wrap; margin: .6rem 0 0; }
+pre.log { background: rgba(8,6,24,.92); color: #a7f3d0; padding: .9rem 1rem; border-radius: 1rem; font-size: .8rem; max-height: 15rem; overflow: auto; white-space: pre-wrap; margin: .6rem 0 0; border: 1px solid var(--line); }
+
+/* screens and bluetooth */
+.scheme { display: flex; gap: .7rem; align-items: center; margin: .4rem 0 1.2rem; }
+.scheme .mon {
+  border-radius: .8rem; border: 1.5px solid var(--line); background: var(--card);
+  display: grid; place-items: center; text-align: center; font-size: .75rem; color: var(--muted); padding: .3rem; min-width: 0;
+  transition: border-color .15s, background .15s;
+}
+.scheme .mon b { display: block; font-size: .85rem; color: var(--text); }
+.scheme .mon.primary { border-color: var(--accent); background: var(--sel); color: var(--accent); }
+.mon-row { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; }
+.mon-row .field { min-width: 9rem; }
+
+/* toast, modal */
 .toast { position: fixed; right: 1.4rem; bottom: 1.4rem; display: flex; flex-direction: column; gap: .5rem; z-index: 90; }
-.toast div { background: var(--card); border: 1.5px solid var(--accent); border-radius: .9rem; padding: .75rem 1.1rem; box-shadow: var(--shadow); max-width: 26rem; animation: pop .22s cubic-bezier(.2, .9, .3, 1.2); }
+.toast div { background: var(--card); border: 1.5px solid var(--accent); border-radius: 1rem; padding: .75rem 1.1rem; box-shadow: var(--shadow); max-width: 26rem; animation: pop .22s cubic-bezier(.2, .9, .3, 1.2); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 @keyframes pop { from { transform: translateY(.8rem) scale(.96); opacity: 0; } }
-.modal { position: fixed; inset: 0; background: rgba(21, 17, 48, .55); display: grid; place-items: center; z-index: 80; animation: fade .15s; }
+.modal { position: fixed; inset: 0; background: rgba(21,17,48,.45); display: grid; place-items: center; z-index: 80; animation: fade .15s; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 @keyframes fade { from { opacity: 0; } }
-.modal .box { background: var(--card); border: 1px solid var(--line); border-radius: 1.2rem; padding: 1.5rem; width: min(30rem, 92vw); box-shadow: var(--shadow); animation: pop .22s cubic-bezier(.2, .9, .3, 1.2); }
-.modal h3 { margin: 0 0 .4rem; font-size: 1.25rem; }
+.modal .box { background: var(--card); border: 1px solid var(--line); border-radius: 1.4rem; padding: 1.5rem; width: min(30rem, 92vw); box-shadow: var(--shadow); animation: pop .22s cubic-bezier(.2, .9, .3, 1.2); }
+.modal h3 { margin: 0 0 .4rem; font-size: 1.2rem; }
 .modal .acts { display: flex; gap: .7rem; justify-content: flex-end; margin-top: 1.2rem; }
 .empty { padding: 2.5rem; text-align: center; color: var(--muted); }
+
 /* file manager */
-.fm { display: grid; grid-template-columns: 15rem 1fr; gap: 1rem; height: calc(100vh - 8.2rem); min-height: 22rem; }
+.fm { display: grid; grid-template-columns: 15rem 1fr; gap: 1rem; height: calc(100vh - 8.6rem); min-height: 22rem; }
 @media (max-width: 1000px) { .fm { grid-template-columns: 11rem 1fr; } }
-.places { display: flex; flex-direction: column; gap: .25rem; overflow: auto; padding-right: .2rem; }
-.places h4 { margin: .6rem .6rem .2rem; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
-.place { position: relative; display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem; border: 1.5px solid transparent; background: transparent; border-radius: .8rem; text-align: left; transition: background .15s, border-color .15s; }
+.places {
+  display: flex; flex-direction: column; gap: .25rem; overflow: auto; padding: .6rem .4rem;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+.places h4 { margin: .6rem .6rem .2rem; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; }
+.place { position: relative; display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem; border: 1.5px solid transparent; background: transparent; border-radius: 1rem; text-align: left; transition: background .15s, border-color .15s; }
 .place svg { width: 1.3rem; height: 1.3rem; flex: none; color: var(--accent); }
 .place .pt { flex: 1; min-width: 0; }
 .place .pt b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -139,7 +287,7 @@ pre.log { background: #0b0820; color: #a7f3d0; padding: .8rem; border-radius: .7
 .place .eject:hover { background: var(--sel2); color: var(--bad); }
 .place .eject svg { width: 1rem; height: 1rem; color: inherit; }
 .fmmain { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; align-items: center; }
 .tools .btn { padding: .4rem .75rem; font-size: .92rem; gap: .4rem; }
 .tools .btn svg { width: 1.05rem; height: 1.05rem; }
 .crumbs { display: flex; gap: .3rem; flex-wrap: wrap; align-items: center; margin-bottom: .6rem; }
@@ -147,40 +295,54 @@ pre.log { background: #0b0820; color: #a7f3d0; padding: .8rem; border-radius: .7
 .crumbs button:last-child { background: var(--sel); border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .crumbs button:hover { background: var(--card2); }
 .crumbs i { color: var(--muted); font-style: normal; }
-.fmlist { flex: 1; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: .3rem; min-height: 8rem; }
+.fmlist {
+  flex: 1; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: .4rem; min-height: 8rem;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
 .fmlist.drop { outline: 2.5px dashed var(--accent); outline-offset: -.4rem; }
-.fmrow { display: grid; grid-template-columns: 1.7rem 2.2rem 1fr 7rem 9rem; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: .7rem; border: 1.5px solid transparent; user-select: none; }
-.fmrow .chk { width: 1.3rem; height: 1.3rem; border-radius: .35rem; border: 2px solid var(--line); display: grid; place-items: center; color: transparent; font-size: .85rem; }
+.fmrow { display: grid; grid-template-columns: 1.7rem 2.2rem 1fr 7rem 9rem; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: .9rem; border: 1.5px solid transparent; user-select: none; }
+.fmrow .chk { width: 1.3rem; height: 1.3rem; border-radius: .45rem; border: 2px solid var(--line); display: grid; place-items: center; color: transparent; font-size: .85rem; }
 .fmrow:hover { background: var(--card2); }
 .fmrow.sel { background: var(--sel); border-color: var(--accent); }
 .fmrow.sel .chk { background: var(--grad); border-color: transparent; color: #fff; }
-.fmrow .ic { width: 2.1rem; height: 2.1rem; border-radius: .6rem; background: var(--card2); display: grid; place-items: center; color: var(--accent); }
+.fmrow .ic { width: 2.1rem; height: 2.1rem; border-radius: .7rem; background: var(--card2); display: grid; place-items: center; color: var(--accent); }
 .fmrow .ic svg { width: 1.2rem; height: 1.2rem; }
 .fmrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .fmrow .m { color: var(--muted); font-size: .85rem; white-space: nowrap; text-align: right; }
 @media (max-width: 1000px) { .fmrow { grid-template-columns: 1.7rem 2.2rem 1fr 6rem; } .fmrow .m:last-child { display: none; } }
 .fmstatus { color: var(--muted); padding: .5rem .3rem 0; font-size: .9rem; }
-.jobbar { margin-top: .6rem; padding: .8rem 1rem; border-radius: 1rem; background: var(--card); border: 1.5px solid var(--accent); display: none; align-items: center; gap: 1rem; animation: rise .25s both; }
+.jobbar {
+  margin-top: .6rem; padding: .8rem 1rem; border-radius: var(--radius); background: var(--card);
+  border: 1.5px solid var(--accent); display: none; align-items: center; gap: 1rem; animation: rise .25s both;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
 .jobbar.show { display: flex; }
 .jobbar .jt { flex: 1; min-width: 0; }
 .jobbar .jt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { height: .6rem; border-radius: 999px; background: var(--line); margin-top: .4rem; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width .25s; }
-.jobbar.done { border-color: var(--ok); } .jobbar.fail { border-color: var(--bad); }
+.jobbar.done { border-color: var(--ok); }
+.jobbar.fail { border-color: var(--bad); }
+
 /* settings, wifi, help */
 .set { margin-bottom: 1.6rem; }
 .set h2 { display: flex; align-items: center; gap: .6rem; }
 .set .hint { color: var(--muted); margin: -.3rem 0 .7rem; }
-.wifirow { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: 1.1rem; border: 1.5px solid var(--line); background: var(--card); margin-bottom: .6rem; animation: rise .35s both; }
+.wifirow {
+  display: flex; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border-radius: var(--radius);
+  border: 1.5px solid var(--line); background: var(--card); margin-bottom: .6rem; animation: rise .35s both;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
 .wifirow.on { border-color: var(--ok); background: var(--okbg); }
 .bars { display: flex; align-items: flex-end; gap: .18rem; height: 1.6rem; }
-.bars i { width: .38rem; border-radius: .12rem; background: var(--line); }
+.bars i { width: .38rem; border-radius: .15rem; background: var(--line); }
 .bars i.on { background: var(--accent); }
 .wifirow .wt { flex: 1; min-width: 0; }
-.wifirow .wt b { font-size: 1.1rem; }
-details.help { background: var(--card); border: 1.5px solid var(--line); border-radius: 1.1rem; margin-bottom: .6rem; overflow: hidden; transition: border-color .2s; }
-details.help[open] { border-color: var(--accent); }
-details.help summary { list-style: none; padding: 1rem 1.2rem; font-weight: 700; font-size: 1.1rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.wifirow .wt b { font-size: 1.05rem; }
+details.help { background: var(--card); border: 1.5px solid var(--line); border-radius: var(--radius); margin-bottom: .6rem; overflow: hidden; transition: border-color .2s; }
+details.help[open] { border-color: var(--accent); box-shadow: var(--shadow-sm); }
+details.help summary { list-style: none; padding: 1rem 1.2rem; font-weight: 700; font-size: 1.05rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
 details.help summary::-webkit-details-marker { display: none; }
 details.help summary::after { content: "⌄"; color: var(--accent); font-size: 1.4rem; transition: transform .25s; }
 details.help[open] summary::after { transform: rotate(180deg); }
@@ -191,13 +353,14 @@ details.help .body { padding: 0 1.2rem 1.1rem; white-space: pre-line; animation:
 <body>
 <div class="app">
   <aside class="side">
-    <div class="brand"><svg viewBox="0 0 24 24" fill="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9333ea"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><path d="M12 2l8.5 3.2v6.3c0 5.2-3.6 8.6-8.5 10.5-4.9-1.9-8.5-5.3-8.5-10.5V5.2z" fill="url(#lg)"/><path d="M8.2 12.2l2.7 2.7 5-5.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Центр учителя</span></div>
+    <div class="brand"><span class="logo" id="brandLogo"></span><span class="name" id="brandName">Центр учителя</span></div>
     <nav id="nav" style="display:flex;flex-direction:column;gap:4px"></nav>
     <div class="grow"></div>
     <div class="foot" id="foot"></div>
   </aside>
   <div class="main">
     <header class="top">
+      <button class="btn navbtn" id="navBtn" title="Скрыть или показать меню" aria-label="Меню"></button>
       <h1 id="pageTitle">Главная</h1>
       <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Поиск программ и файлов…" autocomplete="off"></div>
       <div class="grow"></div>
@@ -212,8 +375,25 @@ details.help .body { padding: 0 1.2rem 1.1rem; white-space: pre-line; animation:
 <script>
 "use strict";
 const TOKEN = "__TOKEN__";
+
+/* ---- название и логотип Центра учителя: хранятся в этом браузере ---- */
+const BRAND_KEY = "ss.center.brand.v1";
+let BRANDV = (() => {
+  try { const v = JSON.parse(localStorage.getItem(BRAND_KEY)); if (v && typeof v === "object") return { title: v.title || "", logo: v.logo || "" }; } catch (e) { }
+  return { title: "", logo: "" };
+})();
+const LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9333ea"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs><path d="M12 2l8.5 3.2v6.3c0 5.2-3.6 8.6-8.5 10.5-4.9-1.9-8.5-5.3-8.5-10.5V5.2z" fill="url(#lg)"/><path d="M8.2 12.2l2.7 2.7 5-5.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function saveBrand() { try { localStorage.setItem(BRAND_KEY, JSON.stringify(BRANDV)); } catch (e) { } }
+function applyBrand() {
+  const name = BRANDV.title || (S.state && S.state.title) || "Центр учителя";
+  const nm = document.getElementById("brandName"); if (nm) nm.textContent = name;
+  const lg = document.getElementById("brandLogo"); if (lg) lg.innerHTML = BRANDV.logo || LOGO_SVG;
+  document.title = name;
+}
+
 const ICONS = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   apps: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   docs: '<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h7"/>',
   media: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',
@@ -262,11 +442,14 @@ const ICONS = {
 const svg = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || ICONS.file) + '</svg>';
 const SECTIONS = [
   ["home", "Главная", "home"], ["files", "Файлы и флешка", "usb"], ["docs", "Документы", "docs"], ["media", "Фото и видео", "media"],
-  ["apps", "Программы", "apps"], ["net", "Интернет и Wi-Fi", "wifi"], ["settings", "Настройки", "system"], ["help", "Помощь", "help"], ["protect", "Защита 18+", "protect"]
+  ["apps", "Программы", "apps"], ["conn", "Подключения", "wifi"],
+  ["settings", "Настройки", "system"], ["help", "Помощь", "help"], ["protect", "Защита 18+", "protect"]
 ];
 const SCALES = { normal: 1, large: 1.2, huge: 1.45 };
-let S = { state: null, apps: [], prefs: { theme: "light", size: "large", favorites: [] }, section: "home", prot: null, filter: "all", docTab: "docs", mediaTab: "images",
-          docsCache: {}, query: "", poll: null, fs: { dir: "", sel: new Set(), clip: null, hist: [], entries: [], places: null, dragging: null, last: null, el: {} } };
+let S = { state: null, apps: [], prefs: { theme: "light", size: "large", block_games: false, favorites: [] }, section: "home", prot: null, filter: "all", docTab: "docs", mediaTab: "images",
+          docsCache: {}, query: "", poll: null, mon: null, connTab: "wifi", navHidden: false,
+          sort: { docs: "name", media: "name", files: "name" },
+          fs: { dir: "", sel: new Set(), clip: null, hist: [], entries: [], places: null, dragging: null, last: null, el: {} } };
 
 // ---------------------------------------------------------------- helpers
 const $ = (s, r) => (r || document).querySelector(s);
@@ -327,11 +510,33 @@ function btn(icon, text, fn, primary, extra) {
 function startPoll(fn, ms) { stopPoll(); S.poll = setInterval(() => { fn().catch(() => {}); }, ms); }
 function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } }
 
+/* сортировка списков: по имени, по дате, по размеру. Папки всегда сверху. */
+function sortList(list, mode) {
+  const a = list.slice();
+  const byName = (x, y) => String(x.name || "").localeCompare(String(y.name || ""), "ru");
+  if (mode === "date") a.sort((x, y) => (y.modified || 0) - (x.modified || 0));
+  else if (mode === "size") a.sort((x, y) => (y.size || 0) - (x.size || 0) || byName(x, y));
+  else a.sort(byName);
+  if (a.some((x) => x.dir)) a.sort((x, y) => (y.dir ? 1 : 0) - (x.dir ? 1 : 0));
+  return a;
+}
+function sortSelect(cur, set) {
+  const opts = [["name", "По имени"], ["date", "По дате"], ["size", "По размеру"]];
+  return h("select", { class: "field sortsel", title: "Сортировка списка", onchange: (e) => set(e.target.value) },
+    opts.map(([v, n]) => h("option", { value: v, selected: cur === v }, n)));
+}
+
+// ---------------------------------------------------------------- скрываемое меню
+function applyNav() {
+  document.querySelector(".app").classList.toggle("nav-hidden", !!S.navHidden);
+  try { localStorage.setItem("ss.nav.hidden", S.navHidden ? "1" : "0"); } catch (e) { }
+}
+
 // ---------------------------------------------------------------- shell
 function buildNav() {
   const nav = $("#nav"); nav.innerHTML = "";
   for (const [id, name, icon] of SECTIONS) {
-    const b = h("button", { class: "nav", "data-id": id, onclick: () => go(id), title: name }, h("span", { html: svg(icon), style: "display:inline-grid" }), h("span", { class: "lbl" }, name));
+    const b = h("button", { class: "nav", "data-id": id, onclick: () => go(id), title: NAV_TIPS[id] || name }, h("span", { html: svg(icon), style: "display:inline-grid" }), h("span", { class: "lbl" }, name));
     if (id === "protect") b.append(h("i", { class: "dot", id: "protDot" }));
     nav.append(b);
   }
@@ -347,7 +552,7 @@ let renderSeq = 0;
 async function render() {
   // The page is built in a separate container and swapped in whole: two quick calls never double the content.
   const seq = ++renderSeq, c = h("div");
-  const r = { home: renderHome, files: renderFiles, docs: renderDocs, media: renderMedia, apps: renderApps, net: renderNet, settings: renderSettings, help: renderHelp, protect: renderProtect }[S.section];
+  const r = { home: renderHome, files: renderFiles, docs: renderDocs, media: renderMedia, apps: renderApps, conn: renderConn, settings: renderSettings, help: renderHelp, protect: renderProtect }[S.section];
   try { await r(c); } catch (e) { c.append(h("div", { class: "empty" }, "Не удалось загрузить: " + e.message)); }
   if (seq !== renderSeq) return;
   const host = $("#content"), top = host.scrollTop;
@@ -363,6 +568,71 @@ function applyLook() {
 function setSize(sz) { S.prefs.size = sz; savePrefs(); applyLook(); render(); }
 function setTheme(t) { S.prefs.theme = t; savePrefs(); applyLook(); render(); }
 
+// ---------------------------------------------------------------- "lite" mode for weak PCs
+function detectLite() {
+  try {
+    const cores = navigator.hardwareConcurrency || 4;
+    const mem = navigator.deviceMemory || 4;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.documentElement.classList.toggle("lite", reduced || cores <= 2 || mem <= 2);
+  } catch (e) { }
+}
+
+// ---------------------------------------------------------------- hints (tooltips) on every button
+const TIPS = {
+  "Назад": "Вернуться в папку, которую открывали перед этой", "Вверх": "Подняться на уровень выше: в папку, где лежит эта папка",
+  "Копировать": "Запомнить выбранные файлы, чтобы положить их копию в другую папку", "Вырезать": "Запомнить выбранные файлы, чтобы перенести их в другую папку",
+  "Вставить": "Положить сюда то, что вы скопировали или вырезали", "Новая папка": "Создать пустую папку в этом месте",
+  "Переименовать": "Изменить имя выбранного файла или папки", "Удалить": "Убрать выбранное в корзину (с флешки файлы удаляются навсегда)",
+  "На флешку": "Записать выбранные файлы и папки на вставленную флешку", "С флешки в «Документы»": "Скопировать файлы с флешки в папку «Документы», в подпапку «С флешки»",
+  "Диспетчер файлов": "Открыть эту папку в обычном диспетчере файлов", "Отмена": "Закрыть окно и ничего не менять", "Готово": "Подтвердить",
+  "Открыть интернет": "Открыть браузер на главной странице", "Обновить список сетей": "Найти Wi-Fi сети рядом ещё раз", "Параметры сети": "Открыть стандартные настройки сети",
+  "Подключиться": "Подключить компьютер к этой Wi-Fi сети", "Колонки и наушники": "Выбрать, откуда будет звучать звук",
+  "Выключить звук": "Выключить звук совсем", "Включить звук": "Включить звук обратно",
+  "Повторить на проекторе": "Показывать на проекторе то же самое, что на экране компьютера", "Расширить на два экрана": "Проектор станет вторым экраном: на него можно перетаскивать окна",
+  "Только проектор": "Выключить экран компьютера и показывать только на проекторе", "Только этот экран": "Вернуть как было: изображение только на экране компьютера",
+  "Настройки экранов": "Открыть окно настроек экранов", "Обычный": "Обычный размер букв и кнопок", "Крупный": "Крупные буквы и кнопки: удобно читать", "Очень крупный": "Самые крупные буквы и кнопки",
+  "Светлая тема": "Светлое оформление (как на сайте школы)", "Тёмная тема": "Тёмное оформление: меньше слепит вечером",
+  "Принтеры": "Добавить принтер или посмотреть очередь печати", "Bluetooth": "Подключить беспроводные наушники, мышь или колонку", "Мышь": "Скорость мыши и её кнопки",
+  "Клавиатура и раскладка": "Раскладка клавиатуры и переключение языка", "Дата и время": "Поправить дату, время и часовой пояс", "Параметры системы": "Открыть все настройки системы",
+  "Установка программ": "Менеджер программ: найти и установить нужную", "Обновления": "Проверить и установить обновления системы", "Монитор системы": "Посмотреть, какие программы работают, и закрыть зависшую",
+  "Заблокировать": "Заблокировать экран: вернуться можно по паролю", "Выйти из сеанса": "Выйти из учётной записи (сначала сохраните работу)",
+  "Перезагрузить": "Перезагрузить компьютер (сначала сохраните работу)", "Выключить компьютер": "Выключить компьютер (сначала сохраните работу)",
+  "Запретить игры": "Игровые окна и программы на этом компьютере будут закрываться", "Разрешить игры": "Снова разрешить игры на этом компьютере",
+  "Удалить программу…": "Полностью удалить Центр учителя и защиту 18+ с этого компьютера. Спросит подтверждение",
+  "Включить фильтр 18+": "Включить защиту от материалов 18+ (потребуется пароль администратора)", "Применить заново": "Применить защиту заново (потребуется пароль администратора)",
+  "Отключить": "Выключить защиту 18+ (потребуется пароль администратора)", "Установить ИИ-фильтр экрана": "Установить дополнительный фильтр, который смотрит на экран",
+  "Переустановить ИИ-фильтр": "Установить фильтр экрана заново", "Сохранить и применить": "Сохранить настройки и применить их", "Проверить обновления": "Узнать, есть ли новая версия программы",
+  "Скачать и установить": "Скачать новую версию и установить её", "Открыть в браузере": "Открыть адрес или поиск в браузере",
+  "Повторить на всех": "Показать одно и то же на всех подключённых экранах", "Рядом (расширить)": "Поставить экраны в ряд слева направо: окна можно перетаскивать между ними",
+  "Только внешние": "Выключить экран ноутбука и оставить только внешние экраны",
+  "Сделать основным": "На этом экране будут главное меню и панель задач", "Включить": "Включить этот экран", "Выключить": "Погасить этот экран",
+  "Найти устройства": "Поиск Bluetooth-устройств рядом: наушники, колонка, мышь. Займёт около 8 секунд",
+  "Сопрячь": "Сопрячь устройство с компьютером и сразу подключить", "Подключить": "Подключиться к уже знакомому устройству", "Отключить": "Разорвать соединение с устройством",
+  "Забыть": "Удалить устройство из списка Bluetooth. Сопрячь его заново можно в любой момент"
+};
+const NAV_TIPS = { home: "Главная страница: большие кнопки", files: "Папки, документы, флешки: копировать, переносить, записывать на флешку", docs: "Документы, таблицы и презентации с этого компьютера",
+  media: "Фото, видео и музыка с этого компьютера", apps: "Все программы на компьютере",
+  conn: "Wi-Fi, экраны и мониторы, Bluetooth — всё в одном разделе. Доступно всем",
+  settings: "Звук, яркость, размер текста, название и логотип, игры и другое", help: "Простые подсказки шагами", protect: "Защита от материалов 18+: единственное ограничение" };
+function tipFor(el) {
+  const t = (el.querySelector && el.querySelector(".t")) ? el.querySelector(".t").textContent.trim() : el.textContent.trim();
+  if (el.classList.contains("wifirow")) return null;
+  return TIPS[t] || (t.length > 1 && t.length < 90 ? t : null);
+}
+function applyTips(root) {
+  (root || document).querySelectorAll("button, .big-tile, .place, .chip, .nav, .tile, .item").forEach((el) => {
+    if (el.getAttribute("title")) return;
+    if (el.closest(".wifirow") && el.tagName === "BUTTON") { const row = el.closest(".wifirow"); const nm = row.querySelector("b"); if (nm) el.title = "Подключить компьютер к сети «" + nm.textContent + "»"; return; }
+    if (el.classList.contains("place")) { const b = el.querySelector("b"); if (b) el.title = "Открыть: " + b.textContent; return; }
+    const tip = tipFor(el); if (tip) el.title = tip;
+  });
+}
+let tipTimer = 0;
+function watchTips() {
+  applyTips();
+  new MutationObserver(() => { clearTimeout(tipTimer); tipTimer = setTimeout(() => applyTips(), 60); }).observe(document.body, { childList: true, subtree: true });
+}
 // ---------------------------------------------------------------- clock and bells
 function tickClock() {
   const d = new Date();
@@ -423,7 +693,7 @@ async function renderHome(c) {
       setChip(chipNet, n.wifi ? "Wi-Fi: " + n.wifi + (internet ? "" : " (нет интернета)") : n.wired ? "Проводная сеть" + (internet ? "" : " (нет интернета)") : "Нет подключения к сети", n.wifi || n.wired ? (internet ? "ok" : "warn") : "warn");
     } catch (e) { setChip(chipNet, "Сеть", ""); }
     try {
-      const p = await api("/api/places"); const d = p.drives.filter((x) => x.mounted || true);
+      const p = await api("/api/places"); const d = p.drives || [];
       setChip(chipUsb, d.length ? (d.length === 1 ? "Флешка: " + d[0].title : "Флешек: " + d.length) : "Флешка не вставлена", d.length ? "ok" : "");
     } catch (e) { }
     try { const s = await api("/api/system"); const v = s.volume; setChip(chipVol, v.available ? (v.muted ? "Звук выключен" : "Громкость " + v.volume + "%") : "Звук", ""); } catch (e) { }
@@ -438,12 +708,12 @@ async function renderHome(c) {
   c.append(h("h2", {}, "Выберите, что нужно"));
   const tiles = [
     ["Файлы и флешка", "Папки, документы, запись на флешку", "usb", () => go("files")],
+    ["МЭШ", "Электронный журнал", "link", () => openUrl("https://myschool.05edu.ru/05/")],
     ["Интернет", "Открыть браузер и сайты", "link", () => openUrl("https://ya.ru")],
-    ["Wi-Fi и сеть", "Подключиться к интернету", "wifi", () => go("net")],
+    ["Подключения", "Wi-Fi, экраны, Bluetooth", "wifi", () => go("conn")],
     ["Документы", "Писать, таблицы, презентации, PDF", "docs", () => go("docs")],
     ["Фото, видео, музыка", "Картинки, ролики и песни", "media", () => go("media")],
     ["Программы", "Все программы на компьютере", "apps", () => go("apps")],
-    ["Экран и проектор", "Показать на проекторе, яркость", "projector", () => go("settings")],
     ["Звук", "Громче, тише, колонки, наушники", "sound", () => go("settings")],
     ["Помощь", "Простые подсказки, как это делается", "help", () => go("help")]
   ];
@@ -476,6 +746,7 @@ function renderApps(c) {
   c.append(chips);
   let list = S.apps.filter((a) => S.filter === "all" || (S.filter === "favorites" ? S.prefs.favorites.includes(a.id) : S.filter === "windows" ? a.windows : a.category === S.filter));
   if (q) list = list.filter((a) => (a.name + " " + (a.generic || "")).toLowerCase().includes(q));
+  list = sortList(list.map((a) => ({ id: a.id, name: a.name, src: a })), "name").map((x) => x.src);
   c.append(list.length ? h("div", { class: "grid" }, list.map(appTile)) : h("div", { class: "empty" }, "Ничего не найдено."));
   c.append(h("p", { class: "muted", style: "margin-top:22px" }, "Программы Windows (Wine, Bottles) появляются здесь сами, когда у них есть ярлык в меню. Установка программ ничем не ограничена."));
 }
@@ -489,6 +760,9 @@ async function renderDocs(c) {
   await tabsView(c, tabs, S.docTab, (v) => S.docTab = v);
   let list = await docsFor([S.docTab]);
   const q = S.query.toLowerCase(); if (q) list = list.filter((f) => f.name.toLowerCase().includes(q));
+  list = sortList(list, S.sort.docs);
+  c.append(h("div", { class: "row", style: "margin-bottom:.6rem;align-items:center" },
+    h("span", { class: "muted" }, "Сортировка"), sortSelect(S.sort.docs, (v) => { S.sort.docs = v; render(); })));
   c.append(list.length ? h("div", { class: "list" }, list.map(fileRow)) : h("div", { class: "empty" }, "Здесь пока пусто."));
 }
 async function renderMedia(c) {
@@ -496,7 +770,173 @@ async function renderMedia(c) {
   await tabsView(c, tabs, S.mediaTab, (v) => S.mediaTab = v);
   let list = await docsFor([S.mediaTab]);
   const q = S.query.toLowerCase(); if (q) list = list.filter((f) => f.name.toLowerCase().includes(q));
+  list = sortList(list, S.sort.media);
+  c.append(h("div", { class: "row", style: "margin-bottom:.6rem;align-items:center" },
+    h("span", { class: "muted" }, "Сортировка"), sortSelect(S.sort.media, (v) => { S.sort.media = v; render(); })));
   c.append(list.length ? h("div", { class: "list" }, list.map(fileRow)) : h("div", { class: "empty" }, "Здесь пока пусто."));
+}
+
+// ---------------------------------------------------------------- «Подключения»: Wi-Fi, экраны, Bluetooth
+async function renderConn(c) {
+  const tabs = [["wifi", "Wi-Fi и интернет", "wifi"], ["screens", "Экран и мониторы", "projector"], ["bt", "Bluetooth", "bluetooth"]];
+  c.append(h("div", { class: "chips" }, tabs.map(([id, name, ic]) =>
+    h("button", { class: "chip" + (S.connTab === id ? " active" : ""), onclick: () => { S.connTab = id; render(); } },
+      h("span", { html: svg(ic), style: "display:inline-grid;width:1.15rem;height:1.15rem" }), name))));
+  if (S.connTab === "screens") await renderScreens(c);
+  else if (S.connTab === "bt") await renderBluetooth(c);
+  else await renderNet(c);
+}
+
+// ---------------------------------------------------------------- screens (monitors) — доступно любому пользователю
+async function renderScreens(c) {
+  const data = await api("/api/monitors");
+  if (!data.available) {
+    c.append(h("div", { class: "card" }, h("h2", {}, "Экраны и мониторы"),
+      h("div", { class: "muted" }, data.reason || "Экраны не найдены."),
+      h("div", { class: "row", style: "margin-top:1rem" }, btn("system", "Настройки экранов", () => openSettings("display")))));
+    return;
+  }
+  S.mon = data.outputs.map((o) => ({
+    name: o.name, internal: o.internal, on: o.on, primary: o.primary,
+    width: o.width, height: o.height, x: o.x, y: o.y, modes: (o.modes || []).slice(),
+    mode: (o.width && o.height && (o.modes || []).includes(o.width + "x" + o.height)) ? (o.width + "x" + o.height) : ((o.modes || [])[0] || "1920x1080")
+  }));
+
+  const chipsEl = h("div", { class: "chips" });
+  const schemeEl = h("div", { class: "scheme" });
+  const listEl = h("div", { class: "big-grid" });
+  const note = h("p", { class: "sub" }, "Можно подключить два или три монитора. Настройка доступна любому пользователю: администратор не нужен.");
+
+  const applyLayout = async () => {
+    const on = S.mon.filter((m) => m.on);
+    if (!on.length) { toast("Оставьте включённым хотя бы один экран.", 5000); return; }
+    let x = 0;
+    const layout = S.mon.map((m) => {
+      if (!m.on) return { name: m.name, on: false };
+      const w = parseInt(m.mode, 10) || 1920;
+      const item = { name: m.name, on: true, mode: m.mode, x: x, y: 0, primary: !!m.primary };
+      x += w;
+      return item;
+    });
+    if (!layout.some((l) => l.primary)) layout.find((l) => l.on).primary = true;
+    const r = await api("/api/monitors/apply", { layout });
+    toast(r.ok ? "Раскладка применена." : "Не получилось: " + (r.message || "ошибка"), 6000);
+    if (r.ok) render();
+  };
+  const arrange = async (mode) => {
+    const r = await api("/api/monitors/arrange", { mode });
+    toast(r.ok ? (r.message || "Готово.") : "Не получилось: " + (r.message || "ошибка"), 6000);
+    if (r.ok) render();
+  };
+
+  function draw() {
+    const onCount = S.mon.filter((m) => m.on).length;
+    chipsEl.replaceChildren(h("span", { class: "chip " + (onCount > 1 ? "ok" : "") }, h("i", { class: "d" }), "Подключено экранов: " + S.mon.length + " · включено: " + onCount));
+
+    schemeEl.replaceChildren(...S.mon.filter((m) => m.on).map((m) => {
+      const trySize = (m.mode || "1920x1080").split("x");
+      const w = parseInt(trySize[0], 10) || 1920, hh = parseInt(trySize[1], 10) || 1080;
+      return h("div", { class: "mon" + (m.primary ? " primary" : ""), style: "flex:" + w + "; aspect-ratio:" + w + " / " + hh },
+        h("div", {}, h("b", {}, m.internal ? "Ноутбук" : "Внешний"), h("span", {}, m.mode)));
+    }));
+
+    listEl.replaceChildren(...S.mon.map((m) => {
+      const modes = m.modes.length ? m.modes : ["1920x1080"];
+      const sel = h("select", { class: "field", disabled: !m.on, onchange: (e) => { m.mode = e.target.value; draw(); } },
+        modes.map((x) => h("option", { value: x, selected: x === m.mode }, x)));
+      const prim = h("button", { class: "btn" + (m.primary && m.on ? " on" : ""), disabled: !m.on,
+        onclick: () => { S.mon.forEach((o) => o.primary = false); m.primary = true; draw(); } }, "Сделать основным");
+      const tog = h("button", { class: "btn", onclick: () => { m.on = !m.on; if (!m.on) m.primary = false; else if (!m.mode) m.mode = modes[modes.length - 1]; draw(); } }, m.on ? "Выключить" : "Включить");
+      return h("div", { class: "card" },
+        h("div", { class: "mon-row" },
+          h("b", { style: "font-size:1.05rem" }, m.internal ? "Экран ноутбука" : "Внешний экран"),
+          h("span", { class: "muted" }, m.name),
+          m.on && m.primary ? h("span", { class: "chip ok" }, h("i", { class: "d" }), "Основной") : null,
+          !m.on ? h("span", { class: "chip warn" }, h("i", { class: "d" }), "Выключен") : null),
+        h("div", { class: "mon-row", style: "margin-top:.6rem" },
+          h("span", { class: "muted", style: "min-width:7rem" }, "Разрешение"),
+          sel, prim, tog));
+    }));
+  }
+
+  c.append(note, chipsEl,
+    h("div", { class: "row", style: "margin-bottom:1rem" },
+      btn("projector", "Повторить на всех", () => arrange("mirror"), true),
+      btn("projector", "Рядом (расширить)", () => arrange("extend")),
+      btn("desktop", "Только этот экран", () => arrange("internal")),
+      btn("projector", "Только внешние", () => arrange("external")),
+      btn("system", "Настройки экранов", () => openSettings("display"))),
+    schemeEl, listEl,
+    h("div", { class: "row", style: "margin-top:1rem" },
+      h("button", { class: "btn primary", onclick: applyLayout }, "Применить")));
+  draw();
+}
+
+// ---------------------------------------------------------------- bluetooth — доступно любому пользователю
+async function renderBluetooth(c) {
+  const bt = await api("/api/bluetooth");
+  if (!bt.available) {
+    c.append(h("div", { class: "card" }, h("h2", {}, "Bluetooth"),
+      h("div", { class: "muted" }, bt.reason || "Bluetooth-адаптер не найден."),
+      h("div", { class: "row", style: "margin-top:1rem" }, btn("system", "Настройки Bluetooth", () => openSettings("bluetooth")))));
+    return;
+  }
+  const chipsEl = h("div", { class: "chips" });
+  const listEl = h("div", { class: "list" });
+  const ctlEl = h("div", { class: "row", style: "margin-bottom:1rem" });
+
+  const act = async (mac, action) => {
+    const names = { pair: "Сопрягаю", connect: "Подключаю", disconnect: "Отключаю", remove: "Забываю", trust: "Запоминаю" };
+    toast((names[action] || "Работаю") + "…");
+    const r = await api("/api/bluetooth/action", { mac, action });
+    toast(r.ok ? (r.message || "Готово.") : ("Не получилось: " + (r.message || "ошибка")), 6000);
+    if (r.bluetooth) draw(r.bluetooth);
+  };
+
+  function draw(b) {
+    chipsEl.replaceChildren(h("span", { class: "chip " + (b.powered ? "ok" : "warn") }, h("i", { class: "d" }), b.powered ? "Bluetooth включён" : "Bluetooth выключен"));
+    ctlEl.replaceChildren(
+      btn("bluetooth", b.powered ? "Выключить Bluetooth" : "Включить Bluetooth", async () => {
+        const r = await api("/api/bluetooth/power", { on: !b.powered });
+        toast(r.ok ? (r.message || "Готово.") : "Не удалось: " + (r.message || "ошибка"), 5000);
+        if (r.bluetooth) draw(r.bluetooth);
+      }),
+      btn("search", "Найти устройства", async () => {
+        if (!b.powered) { toast("Сначала включите Bluetooth.", 4000); return; }
+        toast("Ищу устройства рядом… около 8 секунд.", 9000);
+        const r = await api("/api/bluetooth/scan", { seconds: 8 });
+        toast(r.ok ? (r.message || "Поиск закончен.") : "Не удалось: " + (r.message || "ошибка"), 6000);
+        if (r.bluetooth) draw(r.bluetooth);
+      }, true),
+      btn("system", "Настройки Bluetooth", () => openSettings("bluetooth")));
+
+    const devs = b.devices || [];
+    if (!devs.length) {
+      listEl.replaceChildren(h("div", { class: "card" }, h("div", { class: "muted" }, b.powered ? "Устройств пока нет. Нажмите «Найти устройства»." : "Включите Bluetooth, чтобы увидеть устройства.")));
+      return;
+    }
+    listEl.replaceChildren(...devs.map((d) => {
+      const acts = h("div", { class: "row", style: "margin-top:.6rem" });
+      if (d.connected) acts.append(btn("bluetooth", "Отключить", () => act(d.mac, "disconnect")));
+      else if (d.paired) acts.append(btn("bluetooth", "Подключить", () => act(d.mac, "connect"), true));
+      else acts.append(btn("bluetooth", "Сопрячь", () => act(d.mac, "pair"), true));
+      acts.append(h("button", { class: "btn", onclick: async () => {
+        if (await confirmBox("Забыть устройство?", "«" + d.name + "» будет удалено из списка Bluetooth. Сопрячь его заново можно в любой момент.", "Забыть", true)) act(d.mac, "remove");
+      } }, "Забыть"));
+      return h("div", { class: "card" },
+        h("div", { class: "mon-row" },
+          h("b", { style: "font-size:1.05rem" }, d.name),
+          h("span", { class: "muted" }, d.mac),
+          d.connected ? h("span", { class: "chip ok" }, h("i", { class: "d" }), "Подключено")
+            : d.paired ? h("span", { class: "chip" }, h("i", { class: "d" }), "Сопряжено")
+            : h("span", { class: "chip warn" }, h("i", { class: "d" }), "Новое")),
+        acts);
+    }));
+  }
+
+  c.append(h("p", { class: "sub" }, "Наушники, колонка, мышь или клавиатура. Подключать может любой пользователь, права администратора не нужны."),
+    chipsEl, ctlEl, h("h2", {}, "Устройства"), listEl);
+  draw(bt);
 }
 
 // ---------------------------------------------------------------- files and flash drives
@@ -539,7 +979,8 @@ async function renderFiles(c) {
   const tools = h("div", { class: "tools" },
     btn("back", "Назад", fsBack), btn("up", "Вверх", fsUp), btn("copy", "Копировать", () => fsClip(false)), btn("cut", "Вырезать", () => fsClip(true)), btn("paste", "Вставить", fsPaste),
     btn("newfolder", "Новая папка", fsNew), btn("edit", "Переименовать", fsRename), btn("trash", "Удалить", fsDelete), btn("usb", "На флешку", fsToFlash, true), F.fromBtn,
-    btn("folder", "Диспетчер файлов", () => openPath(F.dir)));
+    btn("folder", "Диспетчер файлов", () => openPath(F.dir)),
+    sortSelect(S.sort.files, (v) => { S.sort.files = v; fsLoad(); }));
   makeDrop(listEl, () => F.dir);
   c.append(h("div", { class: "fm" }, placesEl, h("div", { class: "fmmain" }, tools, crumbsEl, listEl, jobEl, statusEl)));
   fsPlaces();
@@ -603,7 +1044,8 @@ async function fsLoad() {
   try { data = await api("/api/files?path=" + encodeURIComponent(F.dir)); } catch (e) { listEl.replaceChildren(h("div", { class: "empty" }, "Папка недоступна.")); return; }
   F.dir = data.path || F.dir; F.all = data.entries || [];
   const q = S.query.toLowerCase();
-  F.entries = q ? F.all.filter((e) => e.name.toLowerCase().includes(q)) : F.all;
+  const filtered = q ? F.all.filter((e) => e.name.toLowerCase().includes(q)) : F.all;
+  F.entries = sortList(filtered, S.sort.files);
   // path pieces
   const parts = F.dir.split("/").filter(Boolean); const crumbs = F.el.crumbsEl; crumbs.innerHTML = "";
   crumbs.append(h("button", { onclick: () => fsGo("/", true) }, "Весь компьютер"));
@@ -740,10 +1182,10 @@ async function renderNet(c) {
     } catch (e) { }
   };
   check();
-  c.append(h("div", { class: "set" }, h("h2", {}, "Подключение к интернету"), h("div", { class: "chips" }, chipNet, chipWired),
+  c.append(h("div", { class: "set" }, h("div", { class: "chips" }, chipNet, chipWired),
     h("div", { class: "row" }, btn("link", "Открыть интернет", () => openUrl("https://ya.ru"), true), btn("wifi", "Обновить список сетей", () => render()), btn("system", "Параметры сети", () => openSettings("network")))));
   const box = h("div", { class: "set" }, h("h2", {}, "Сети Wi-Fi рядом"), h("div", { class: "muted" }, "Ищу сети… это занимает до 20 секунд."));
-  c.append(box, h("div", { class: "set" }, h("h2", {}, "Полезные сайты"), linkGrid()));
+  c.append(box);
   api("/api/wifi").then((nets) => {
     box.replaceChildren(h("h2", {}, "Сети Wi-Fi рядом"));
     if (!nets.length) { box.append(h("div", { class: "muted" }, "Сетей не найдено. Подойдите ближе к роутеру или нажмите «Обновить список сетей». Проводная сеть подключается кабелем и работает без настройки.")); return; }
@@ -767,9 +1209,35 @@ async function connectWifi(n, after) {
   if (r.ok) setTimeout(() => render(), 600);
   if (after) after();
 }
+async function selfDestruct() {
+  const word = await askBox("Удалить программу?", "Будут удалены Центр учителя и защита 18+: DNS, политики браузеров, охрана окон. Ваши файлы не затрагиваются. Для подтверждения введите слово УДАЛИТЬ.", false, "");
+  if (word === null) return;
+  if (word.trim().toUpperCase() !== "УДАЛИТЬ") { toast("Слово не совпало. Ничего не удалено.", 5000); return; }
+  const purge = await confirmBox("Удалить и мои настройки?", "Удалить также избранное, тему и журнал этой программы в вашей папке?", "Да, удалить всё", false);
+  toast("Удаляю: подтвердите пароль администратора. Это может занять минуту…", 9000);
+  let r; try { r = await api("/api/uninstall", { word, purge_user: purge }); } catch (e) { r = { ok: false, lines: [e.message] }; }
+  if (r.ok) { document.body.innerHTML = "<div style='padding:3rem;font:1.2rem sans-serif'><h2>SchoolShield удалён.</h2><p>Окно можно закрыть. Чтобы всё применилось, выйдите из сеанса и войдите снова.</p></div>"; }
+  else toast("Не удалось удалить: " + ((r.lines || []).slice(-2).join(" ") || "ошибка"), 9000);
+}
 async function openSettings(name) { const r = await api("/api/settings/open", { name }); if (!r.ok) toast("Этого окна нет на компьютере.", 5000); }
 
 // ---------------------------------------------------------------- settings
+function brandCard() {
+  const nameIn = h("input", { class: "field", style: "width:100%;max-width:28rem", maxlength: "48", value: BRANDV.title || (S.state && S.state.title) || "Центр учителя" });
+  const logoIn = h("textarea", { class: "field", spellcheck: "false", placeholder: "<svg viewBox='0 0 24 24'>…</svg>", style: "width:100%;min-height:7rem" });
+  logoIn.value = BRANDV.logo || "";
+  const file = h("input", { type: "file", accept: ".svg,image/svg+xml", style: "display:none" });
+  file.addEventListener("change", () => { const f = file.files && file.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { logoIn.value = String(r.result || ""); }; r.readAsText(f); });
+  return h("div", { class: "card", style: "margin-top:1rem" },
+    h("h2", {}, "Название и логотип"),
+    h("div", { class: "muted", style: "margin-bottom:.6rem" }, "Название в левом верхнем углу и логотип рядом с ним. Логотип — код SVG; можно выбрать файл .svg. Хранится в этом браузере."),
+    h("div", { class: "muted", style: "margin:.4rem 0 .2rem" }, "Название"), nameIn,
+    h("div", { class: "muted", style: "margin:.8rem 0 .2rem" }, "Логотип (SVG)"), logoIn, file,
+    h("div", { class: "row", style: "margin-top:.8rem" },
+      h("button", { class: "btn primary", onclick: () => { BRANDV.title = nameIn.value.trim(); BRANDV.logo = logoIn.value.trim(); saveBrand(); applyBrand(); toast("Сохранено"); } }, "Сохранить"),
+      h("button", { class: "btn", onclick: () => file.click() }, "Файл SVG…"),
+      h("button", { class: "btn", onclick: () => { BRANDV = { title: "", logo: "" }; saveBrand(); applyBrand(); nameIn.value = (S.state && S.state.title) || "Центр учителя"; logoIn.value = ""; toast("Возвращено оформление по умолчанию"); } }, "По умолчанию")));
+}
 async function renderSettings(c) {
   const sys = await api("/api/system"), v = sys.volume;
   const section = (icon, title, hint) => { const d = h("div", { class: "set" }, h("h2", {}, h("span", { html: svg(icon), style: "display:inline-grid;width:1.5rem;color:var(--accent)" }), title)); if (hint) d.append(h("div", { class: "hint" }, hint)); c.append(d); return d; };
@@ -787,24 +1255,33 @@ async function renderSettings(c) {
   // brightness
   if (sys.brightness != null) { const b = section("sun", "Яркость экрана"); b.append(slider(sys.brightness, (x) => api("/api/brightness", { value: x }), false)); }
   // projector
-  const pr = section("projector", "Экран и проектор", "Подключите проектор кабелем, затем нажмите нужную кнопку.");
+  const pr = section("projector", "Экран и проектор", "Подключите проектор кабелем, затем нажмите нужную кнопку. Больше настроек — в разделе «Подключения» → «Экран и мониторы».");
   const disp = (mode) => async () => { const r = await api("/api/display", { mode }); toast(r.ok ? "Готово" : r.message, 6000); };
-  pr.append(h("div", { class: "row" }, btn("projector", "Повторить на проекторе", disp("clone"), true), btn("projector", "Расширить на два экрана", disp("extend")), btn("projector", "Только проектор", disp("external")), btn("desktop", "Только этот экран", disp("internal")), btn("system", "Настройки экранов", () => openSettings("display"))));
+  pr.append(h("div", { class: "row" }, btn("projector", "Повторить на проекторе", disp("clone"), true), btn("projector", "Расширить на два экрана", disp("extend")), btn("projector", "Только проектор", disp("external")), btn("desktop", "Только этот экран", disp("internal")), btn("projector", "Все экраны…", () => { S.connTab = "screens"; go("conn"); }), btn("system", "Настройки экранов", () => openSettings("display"))));
   // text size
   const ts = section("text", "Размер текста", "Если буквы мелкие, выберите «Крупный» или «Очень крупный»: весь центр станет крупнее.");
   ts.append(h("div", { class: "row" }, [["normal", "Обычный"], ["large", "Крупный"], ["huge", "Очень крупный"]].map(([id, name]) => btn(null, name, () => setSize(id), S.prefs.size === id, S.prefs.size === id ? "" : ""))));
+  // games: the teacher decides
+  const gm = section("protect", "Игры", "Решаете вы. Когда игры запрещены, игровые программы и окна игровых сайтов закрываются. Защита 18+ от этого не зависит.");
+  const gamesNow = h("div", { style: "font-weight:700;margin:.2rem 0 .7rem" }, S.prefs.block_games ? "Сейчас: игры запрещены." : "Сейчас: игры разрешены.");
+  const setGames = (v) => { S.prefs.block_games = v; savePrefs(); toast(v ? "Игры запрещены: игровые окна и программы будут закрываться." : "Игры снова разрешены.", 5000); render(); };
+  gm.append(gamesNow, h("div", { class: "row" }, btn("protect", "Запретить игры", () => setGames(true), !!S.prefs.block_games), btn("desktop", "Разрешить игры", () => setGames(false), !S.prefs.block_games)));
   // look
   const lk = section("sun", "Оформление");
   lk.append(h("div", { class: "row" }, btn("sun", "Светлая тема", () => setTheme("light"), S.prefs.theme !== "dark"), btn("desktop", "Тёмная тема", () => setTheme("dark"), S.prefs.theme === "dark")));
+  lk.append(brandCard());
   // devices
   const dv = section("printer", "Принтеры и устройства");
-  dv.append(h("div", { class: "row" }, btn("printer", "Принтеры", () => openSettings("printers")), btn("bluetooth", "Bluetooth", () => openSettings("bluetooth")), btn("mouse", "Мышь", () => openSettings("mouse")), btn("docs", "Клавиатура и раскладка", () => openSettings("keyboard")), btn("sun", "Дата и время", () => openSettings("datetime"))));
+  dv.append(h("div", { class: "row" }, btn("printer", "Принтеры", () => openSettings("printers")), btn("bluetooth", "Bluetooth", () => { S.connTab = "bt"; go("conn"); }), btn("mouse", "Мышь", () => openSettings("mouse")), btn("docs", "Клавиатура и раскладка", () => openSettings("keyboard")), btn("sun", "Дата и время", () => openSettings("datetime"))));
   const wn = section("system", "Все возможности системы", "Здесь ничего не закрыто: фильтр защищает только от материалов 18+.");
   wn.append(h("div", { class: "row" }, btn("system", "Параметры системы", () => openSettings("all")), btn("apps", "Установка программ", () => openSettings("software")), btn("download", "Обновления", () => openSettings("updates")), btn("help", "Монитор системы", () => openSettings("monitor"))));
   // power
   const pw = section("power", "Питание");
   const conf = (title, action, ok, danger) => async () => { if (await confirmBox(title, "Не забудьте сохранить работу.", ok, danger)) api("/api/power", { action }); };
   pw.append(h("div", { class: "row" }, btn("sun", "Заблокировать", () => api("/api/power", { action: "lock" })), btn("up", "Выйти из сеанса", conf("Выйти из сеанса?", "logout", "Выйти")), btn("power", "Перезагрузить", conf("Перезагрузить компьютер?", "reboot", "Перезагрузить", true)), btn("power", "Выключить компьютер", conf("Выключить компьютер?", "poweroff", "Выключить", true), false, "danger")));
+  // self-destruct
+  const sd = section("trash", "Удаление программы", "Если Центр учителя больше не нужен, его можно полностью удалить с этого компьютера. Сначала программа спросит подтверждение и пароль администратора.");
+  sd.append(h("div", { class: "row" }, btn("trash", "Удалить программу…", selfDestruct, false, "danger")));
   if (sys.battery.present) pw.append(h("div", { class: "muted", style: "margin-top:.7rem" }, "Батарея: " + sys.battery.percent + "% " + (sys.battery.charging ? "(заряжается)" : "")));
   c.append(h("p", { class: "muted" }, "Компьютер: " + S.state.host + " · Linux Mint · версия " + S.state.version + " · " + S.state.author));
 }
@@ -814,7 +1291,9 @@ const GUIDES = [
   ["Как записать файлы на флешку", "1. Вставьте флешку в компьютер и подождите несколько секунд.\n2. Откройте «Файлы и флешка».\n3. Найдите нужные файлы и нажмите на них. Чтобы выбрать несколько, нажимайте на галочки слева или держите кнопку Ctrl.\n4. Нажмите фиолетовую кнопку «На флешку».\n5. Внизу пройдёт полоска. Когда она станет зелёной, всё записано."],
   ["Как безопасно достать флешку", "В списке «Флешки и диски» слева найдите флешку и нажмите на значок ⏏ справа от названия. Когда появится сообщение «Флешку можно вынимать», вытащите её из компьютера. Если пишет, что не получилось: закройте файлы с флешки (Writer, проигрыватель) и нажмите ещё раз."],
   ["Как перенести файлы в другую папку", "Самый простой способ: нажмите на файл, не отпуская кнопку мыши перетащите его на нужную папку (в списке или слева в «Местах») и отпустите.\nДругой способ: «Вырезать» → откройте нужную папку → «Вставить». Если файл с таким именем уже есть, новый получит номер (2), старый не пропадёт."],
-  ["Как подключиться к Wi-Fi", "Откройте «Интернет и Wi-Fi». Выберите свою сеть в списке и нажмите «Подключиться». Если сеть с паролем, введите его (галочка «Показать пароль» покажет буквы). Через несколько секунд появится «Подключено»."],
+  ["Как подключиться к Wi-Fi", "Откройте «Подключения» → «Wi-Fi и интернет». Выберите свою сеть в списке и нажмите «Подключиться». Если сеть с паролем, введите его (галочка «Показать пароль» покажет буквы). Через несколько секунд появится «Подключено»."],
+  ["Как подключить второй или третий монитор", "Подключите монитор кабелем (HDMI, DisplayPort или VGA) и подождите несколько секунд. Откройте «Подключения» → «Экран и мониторы»: новый монитор появится в списке. Кнопка «Рядом (расширить)» ставит экраны в ряд, «Повторить на всех» показывает одно и то же на всех, «Только этот экран» оставляет один экран ноутбука. Для каждого монитора можно выбрать разрешение и нажать «Сделать основным». Настройка доступна любому пользователю, пароль администратора не нужен."],
+  ["Как подключить Bluetooth-наушники или колонку", "Включите наушники или колонку и переведите их в режим поиска (обычно кнопка держится несколько секунд). Откройте «Подключения» → «Bluetooth», убедитесь, что Bluetooth включён, нажмите «Найти устройства» и подождите около 10 секунд. Найдите своё устройство в списке и нажмите «Сопрячь». Если просит подтвердить — нажмите на устройстве «Да» или введите указанный код."],
   ["Как показать на проекторе", "Подключите проектор кабелем. Откройте «Настройки» → «Экран и проектор». «Повторить на проекторе» показывает то же, что на компьютере. «Расширить» делает проектор вторым экраном. Чтобы вернуть всё как было, нажмите «Только этот экран»."],
   ["Как сделать буквы крупнее", "Вверху справа есть кнопка «A+»: нажимайте её, пока буквы не станут удобными. Или «Настройки» → «Размер текста»."],
   ["Куда пропал мой файл", "Откройте «Файлы и флешка» и посмотрите в «Документах», «Загрузках» и на «Рабочем столе». Вверху есть поле поиска: оно ищет в той папке, которая открыта. Недавние документы видны в разделе «Документы»."],
@@ -900,15 +1379,19 @@ async function renderProtect(c) {
   c.append(h("p", { class: "muted", style: "margin-top:18px" }, "Автор: " + S.state.author + " · " + S.state.site));
 }
 
-
 // ---------------------------------------------------------------- start
 async function boot() {
+  detectLite();
+  try { S.navHidden = localStorage.getItem("ss.nav.hidden") === "1"; } catch (e) { }
   buildNav();
+  applyNav();
   S.state = await api("/api/state");
   S.prefs = Object.assign({ theme: "light", size: "large", favorites: [] }, S.state.prefs);
   $("#foot").textContent = "v" + S.state.version + " · " + S.state.author;
-  document.title = S.state.title;
+  applyBrand();
   applyLook();
+  watchTips();
+  const nb = $("#navBtn"); if (nb) { nb.innerHTML = svg("menu"); nb.onclick = () => { S.navHidden = !S.navHidden; applyNav(); }; }
   $("#sizeBtn").addEventListener("click", () => { setSize(S.prefs.size === "normal" ? "large" : S.prefs.size === "large" ? "huge" : "normal"); });
   $("#q").addEventListener("input", (e) => {
     S.query = e.target.value;

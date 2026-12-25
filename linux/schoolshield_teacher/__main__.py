@@ -3,6 +3,7 @@
   center [--browser]      Центр учителя (окно; --browser — во вкладке браузера)
   guard                   охрана сеанса (запускается автоматически при входе)
   apply | remove          включить / отключить фильтр 18+ (нужен root: sudo или pkexec)
+  uninstall               полностью удалить программу с этого компьютера (нужен root)
   status [--json]         что сейчас включено
   set-lists SITES WORDS   сохранить «мои добавки» и применить (root)
   set-config JSON         изменить dns, ai_enabled, ai_threshold, hosts_block и применить (root)
@@ -104,6 +105,11 @@ def main(argv=None):
             return 1
         from . import apply
         return 0 if apply.remove_all() else 2
+    if cmd == "uninstall":
+        # Полное удаление: apt purge. Перед удалением пакет сам возвращает DNS, политики браузеров, /etc/hosts и останавливает охрану (prerm).
+        if not _need_root():
+            return 1
+        return subprocess.call(["apt-get", "purge", "-y", "schoolshield-teacher"], env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
     if cmd == "set-lists":
         if not _need_root() or len(rest) < 2:
             return 1

@@ -382,7 +382,7 @@ namespace SchoolShield
         }
 
         /// <summary>Games are open for this configuration (teacher edition, or the administrator switched them on).</summary>
-        public bool GamesOpen() { return IsTeacher() || AllowGames; }
+        public bool GamesOpen() { return IsTeacher() ? !UserData.Load().BlockGames : AllowGames; }
 
         public static string GameWordsPath { get { return System.IO.Path.Combine(AppInfo.InstallDir, "config", "gamewords.txt"); } }
         public static string GamesListPath(string dir) { return System.IO.Path.Combine(dir, "games.txt"); }

@@ -63,16 +63,19 @@ namespace SchoolShield
             show.Font = Theme.UiFont(Metrics.Fz(12));
             show.ForeColor = Theme.Text;
             show.Location = new Point(pad, Metrics.U(182));
+            Fx.Tip(show, "Показать буквы пароля, чтобы проверить, что всё набрано верно");
             show.CheckedChanged += delegate { box.UseSystemPasswordChar = !show.Checked; };
             Controls.Add(show);
 
             MotionButton ok = (MotionButton)UiKit.Accent("Подключиться", delegate { Accept(); });
             ok.AutoSize = false;
+            ok.Tip = "Подключиться к сети «" + ssid + "» с этим паролем";
             ok.Font = Fx.Ui(Metrics.Fz(13), FontStyle.Bold);
             ok.SetBounds(pad, Metrics.U(232), (w - pad * 2) / 2 - Metrics.U(8), Metrics.U(54));
             Controls.Add(ok);
             MotionButton cancel = (MotionButton)UiKit.Flat("Отмена", delegate { DialogResult = DialogResult.Cancel; Close(); });
             cancel.AutoSize = false;
+            cancel.Tip = TeacherTips.For("Отмена");
             cancel.Font = Fx.Ui(Metrics.Fz(13));
             cancel.SetBounds(pad + (w - pad * 2) / 2 + Metrics.U(8), Metrics.U(232), (w - pad * 2) / 2 - Metrics.U(8), Metrics.U(54));
             Controls.Add(cancel);
@@ -109,6 +112,7 @@ namespace SchoolShield
             Margin = new Padding(0, 0, 0, Metrics.U(10));
             Button = (MotionButton)(net.Connected ? UiKit.Flat("Отключиться", click) : UiKit.Accent("Подключиться", click));
             Button.AutoSize = false;
+            Button.Tip = (net.Connected ? "Отключить компьютер от сети «" : "Подключить компьютер к сети «") + net.Ssid + "»";
             Button.Font = Fx.Ui(Metrics.Fz(12), FontStyle.Bold);
             Controls.Add(Button);
             Resize += delegate { Button.SetBounds(Width - Metrics.U(210), (Height - Metrics.U(52)) / 2, Metrics.U(190), Metrics.U(52)); };
@@ -238,6 +242,7 @@ namespace SchoolShield
             win.Glyph = "";
             foreach (MotionButton b in new MotionButton[] { open, again, win })
             {
+                b.Tip = TeacherTips.For(b.Text);
                 b.Font = Fx.Ui(Metrics.Fz(12), b == open ? FontStyle.Bold : FontStyle.Regular);
                 b.AutoSize = false;
                 b.Size = new Size(b.GetPreferredSize(Size.Empty).Width + Metrics.U(10), Metrics.U(54));

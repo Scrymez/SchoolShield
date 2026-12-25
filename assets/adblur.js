@@ -12,6 +12,9 @@
  *
  * Не размывается: реклама ВНУТРИ видеоплеера YouTube, RuTube и VK Видео. Остальная реклама на этих сайтах размывается.
  * Конфиг приходит от программы: window.__ssCfg = { videoHosts: [...], embedOk: [...] }.
+ *
+ * Скорость: проверенные элементы и тексты помечаются, мутации обрабатываются пакетами не чаще ~8 раз в секунду,
+ * полный обход после первых 30 секунд идёт редко. Так скрипт не вешает слабые школьные компьютеры.
  */
 (function () {
   'use strict';
@@ -297,6 +300,10 @@
       count++;
       var t = n.nodeValue;
       if (!t) continue;
+      // Тот же текст уже проверяли — не гоняем регулярки заново. Иначе каждый проход — это тысячи регулярных
+      // выражений, и браузер на слабом компьютере подтормаживает.
+      if (n.__ssT === t) continue;
+      n.__ssT = t;
       t = t.trim();
       if (t.length < 2 || t.length > 400) continue;
       var hit = (t.length <= 90 && LABEL.test(t)) || (t.length <= 320 && ERID.test(t)) || ADULT.test(t);
@@ -330,7 +337,7 @@
       if (c.__ssb || c.__ssSeen === 2) continue;
       var sc = score(c);
       if (sc >= 5) blurMedia(c);
-      else c.__ssSeen = 1;
+      else c.__ssSeen = 2;   // проверен и признан не рекламой: больше не пересчитываем (класс изменится — observer вернёт)
     }
   }
 
@@ -340,7 +347,9 @@
     pending.push(node);
     if (scheduled) return;
     scheduled = true;
-    (window.requestAnimationFrame || setTimeout)(function () {
+    // Пакетная обработка раз в ~120 мс: на анимированных страницах мутации идут каждый кадр, и сканировать
+    // их 60 раз в секунду нельзя — это и вешало браузер.
+    setTimeout(function () {
       scheduled = false;
       var batch = pending.splice(0, pending.length);
       for (var i = 0; i < batch.length; i++) {
@@ -350,7 +359,7 @@
         scanLabels(n);
         if (n.__ssb !== true) { var s = score(n); if (s >= 5) blur(n); }
       }
-    });
+    }, 120);
   }
 
   function fullScan() {
@@ -373,17 +382,23 @@
       }
       // стиль блюра могли удалить — вернуть
       if (!document.getElementById('__ss_blur_css')) installStyle();
-    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id', 'src', 'style'] });
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id', 'src'] });
     fullScan();
-    // ленивая реклама появляется после прокрутки/загрузки: первые 40 секунд часто, потом редко
+    // ленивая реклама появляется после прокрутки/загрузки: первые 30 проходов — часто, потом редко.
     var ticks = 0;
     (function loop() {
       fullScan();
       ticks++;
-      setTimeout(loop, ticks < 30 ? 1300 : 4000);
+      setTimeout(loop, ticks < 30 ? 1300 : 20000);
     })();
     window.addEventListener('load', fullScan);
-    window.addEventListener('scroll', function () { schedule(document.body || document.documentElement); }, { passive: true });
+    var lastScroll = 0;
+    window.addEventListener('scroll', function () {
+      var now = Date.now();
+      if (now - lastScroll < 500) return;
+      lastScroll = now;
+      schedule(document.body || document.documentElement);
+    }, { passive: true });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -24,7 +24,6 @@ UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui")
 PKEXEC_BIN = "/usr/bin/schoolshield-teacher"
 DEFAULT_PORT = 47831
 
-
 class Center(object):
     """Состояние одного запущенного Центра учителя."""
 
@@ -53,7 +52,6 @@ class Center(object):
     def url(self):
         return "http://127.0.0.1:%d/?t=%s" % (self.port, self.token)
 
-
 def _pkexec(args, timeout=900):
     """Команды, меняющие систему, выполняются от root через pkexec: система сама спросит пароль администратора."""
     exe = PKEXEC_BIN if os.path.exists(PKEXEC_BIN) else shutil.which("schoolshield-teacher") or PKEXEC_BIN
@@ -65,7 +63,6 @@ def _pkexec(args, timeout=900):
         return False, ["Не найден pkexec (пакет policykit-1). Выполните в терминале: sudo schoolshield-teacher " + " ".join(args)]
     except subprocess.SubprocessError as e:
         return False, [str(e)]
-
 
 def make_handler(center):
     allowed_hosts = {"127.0.0.1:%d" % center.port, "localhost:%d" % center.port}
@@ -156,6 +153,10 @@ def make_handler(center):
                     return self._send(200, net)
                 if path == "/api/wifi":
                     return self._send(200, system.wifi_list())
+                if path == "/api/monitors":
+                    return self._send(200, devices.monitors())
+                if path == "/api/bluetooth":
+                    return self._send(200, devices.bt_status())
                 if path == "/api/protection":
                     return self._send(200, self._protection())
                 if path == "/api/protection/lists":
@@ -230,6 +231,21 @@ def make_handler(center):
                 if path == "/api/display":
                     ok, msg = devices.set_display(str(body.get("mode", "")))
                     return self._send(200, {"ok": ok, "message": msg})
+                if path == "/api/monitors/apply":
+                    ok, msg = devices.apply_monitors(body.get("layout") or [])
+                    return self._send(200, {"ok": ok, "message": msg, "monitors": devices.monitors()})
+                if path == "/api/monitors/arrange":
+                    ok, msg = devices.set_arrangement(str(body.get("mode", "")))
+                    return self._send(200, {"ok": ok, "message": msg, "monitors": devices.monitors()})
+                if path == "/api/bluetooth/power":
+                    ok, msg = devices.bt_power(bool(body.get("on")))
+                    return self._send(200, {"ok": ok, "message": msg, "bluetooth": devices.bt_status()})
+                if path == "/api/bluetooth/scan":
+                    ok, msg = devices.bt_scan(int(body.get("seconds", 8)))
+                    return self._send(200, {"ok": ok, "message": msg, "bluetooth": devices.bt_status()})
+                if path == "/api/bluetooth/action":
+                    ok, msg = devices.bt_action(str(body.get("mac", "")), str(body.get("action", "")))
+                    return self._send(200, {"ok": ok, "message": msg, "bluetooth": devices.bt_status()})
                 if path == "/api/settings/open":
                     return self._send(200, {"ok": devices.open_settings(str(body.get("name", "")))})
                 if path == "/api/wifi/connect":
@@ -247,6 +263,8 @@ def make_handler(center):
                     return self._send(200, {"ok": ok, "lines": lines, "status": self._protection()})
                 if path == "/api/protection/lists":
                     return self._send(200, self._save_lists(body))
+                if path == "/api/uninstall":
+                    return self._send(200, self._uninstall(body))
                 if path == "/api/protection/ai":
                     ok, lines = _pkexec(["install-ai"])
                     return self._send(200, {"ok": ok, "lines": lines, "status": self._protection()})
@@ -295,6 +313,17 @@ def make_handler(center):
                 ok, lines = _pkexec(["set-lists", files["sites"], files["words"]])
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
+            return {"ok": ok, "lines": lines}
+
+        def _uninstall(self, body):
+            """Самоликвидация: слово-подтверждение проверяется и здесь (не только в окне), удаление выполняет pkexec."""
+            if str(body.get("word", "")).strip().upper() != "УДАЛИТЬ":
+                return {"ok": False, "lines": ["Для подтверждения нужно ввести слово УДАЛИТЬ."]}
+            ok, lines = _pkexec(["uninstall"], timeout=1200)
+            if ok and body.get("purge_user"):
+                for d in (paths.user_config_dir(), paths.user_state_dir()):
+                    if os.path.basename(d) == "schoolshield":
+                        shutil.rmtree(d, ignore_errors=True)
             return {"ok": ok, "lines": lines}
 
         def _save_settings(self, body):
@@ -357,7 +386,6 @@ def make_handler(center):
 
     return Handler
 
-
 def _read(path):
     try:
         with io.open(path, encoding="utf-8") as f:
@@ -365,16 +393,13 @@ def _read(path):
     except (IOError, OSError):
         return ""
 
-
 def _tail(path, n):
     return _read(path).splitlines()[-n:]
-
 
 # ----------------------------------------------------------------------------- запуск
 
 def _runtime_file():
     return os.path.join(paths.runtime_dir(), "schoolshield-center.json")
-
 
 def find_running():
     """Уже запущенный Центр этого пользователя: {port, token} или None."""
@@ -390,11 +415,9 @@ def find_running():
         pass
     return None
 
-
 def _bind(port):
     center = Center(port)
     return ThreadingHTTPServer(("127.0.0.1", port), make_handler(center)), center
-
 
 def start_server(port=DEFAULT_PORT):
     """Запускает сервер в потоке. Возвращает (center, httpd)."""

@@ -147,6 +147,7 @@ namespace SchoolShield
             host.BackColor = Theme.Background;
 
             search = new SearchBox("Поиск программ и файлов…");
+            search.Tip = State.Windowed ? "Поиск по названию: в открытой папке или среди программ" : "Поиск программ и файлов";
             search.QueryChanged += delegate { OnSearchChanged(); };
 
             header = new HeaderBar(search);
@@ -168,7 +169,7 @@ namespace SchoolShield
                 SidebarButton b = new SidebarButton(s.Glyph, s.Title);
                 string id = s.Id;
                 b.MouseUp += delegate (object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) ShowSection(id); };
-                sidebarTips.SetToolTip(b, s.Title);
+                sidebarTips.SetToolTip(b, State.Windowed ? TeacherTips.ForSection(s.Id, s.Title) : s.Title);
                 buttons[id] = b;
                 sidebar.Controls.Add(b);
             }
@@ -255,6 +256,20 @@ namespace SchoolShield
             header.ClockText = DateTime.Now.ToString("HH:mm");
             string bell = Bells.Status(Cfg, DateTime.Now);
             header.Subtitle = bell ?? Cfg.Subtitle;
+        }
+
+        /// <summary>
+        /// Teacher's centre, "Games": the teacher forbids or allows games on his computer himself. Saved in his own settings; the background
+        /// guard picks it up within a few seconds and closes game windows and programs while it is on.
+        /// </summary>
+        public void SetTeacherGames(bool block)
+        {
+            User.BlockGames = block;
+            User.Save();
+            State.GamesAllowed = !block;
+            Log.Write("games", block ? "Учитель запретил игры" : "Учитель разрешил игры");
+            ReloadCatalog();                       // game programs leave (or come back to) the list at once
+            Ui.Toast(block ? "Игры запрещены: игровые окна и программы будут закрываться." : "Игры снова разрешены.");
         }
 
         public static float BoostOf(string size)

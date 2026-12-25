@@ -2,7 +2,47 @@
 set -e
 case "$1" in
   configure)
-    mkdir -p /var/lib/schoolshield
+    mkdir -p /var/lib/schoolshield /etc/schoolshield
+
+    # Редакция выбирается один раз при установке (debconf). При обновлении пакета выбор уже записан
+    # в /etc/schoolshield/edition-choice и вопрос не задаётся. Без debconf (контейнер, --force) — учитель.
+    EDITION=""
+    if [ -f /etc/schoolshield/edition-choice ]; then
+      EDITION="$(cat /etc/schoolshield/edition-choice 2>/dev/null || true)"
+    elif [ -f /usr/share/debconf/confmodule ] && [ -z "${SCHOOLSHIELD_NO_DEBCONF:-}" ]; then
+      if . /usr/share/debconf/confmodule && db_input high schoolshield/edition; then
+        db_go || true
+        db_get schoolshield/edition || true
+        EDITION="$RET"
+      fi
+    fi
+    case "$EDITION" in
+      teacher|student) ;;
+      *) EDITION="teacher" ;;
+    esac
+    printf '%s\n' "$EDITION" > /etc/schoolshield/edition-choice
+
+    # config.json создаётся здесь (не из пакета): правки администратора и выбор редакции сохраняются при обновлении.
+    /usr/bin/python3 - "$EDITION" <<'PYEOF' || true
+import io, json, os, sys
+edition = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("teacher", "student") else "teacher"
+path = "/etc/schoolshield/config.json"
+try:
+    with io.open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        data = {}
+except Exception:
+    data = {"dns": "AdGuardFamily"}
+data["edition"] = edition
+if edition == "student":
+    data["block_games"] = True
+with io.open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
+    f.write("\n")
+os.chmod(path, 0o644)
+PYEOF
+
     # Фильтр 18+ включается сразу при установке и обновляется при каждом обновлении пакета. Ошибка здесь не должна ломать установку.
     /usr/bin/schoolshield-teacher apply || echo "SchoolShield: фильтр 18+ не применён, повторите: sudo schoolshield-teacher apply" >&2
     if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true; fi

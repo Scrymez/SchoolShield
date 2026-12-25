@@ -32,7 +32,7 @@ DNS_PROVIDERS = {
 }
 
 DEFAULTS = {
-    "edition": "teacher",
+    "edition": "teacher",            # teacher | student: выбирается при установке (debconf), меняется dpkg-reconfigure
     "title": "Центр учителя",
     "dns": "AdGuardFamily",          # или "None": DNS не трогаем
     "hosts_block": True,             # крупные порно-сайты ещё и в /etc/hosts
@@ -57,7 +57,6 @@ DEFAULTS = {
     ],
 }
 
-
 def _merge(base, over):
     """Вложенные словари объединяются, всё остальное из `over` заменяет значение."""
     out = copy.deepcopy(base)
@@ -68,7 +67,6 @@ def _merge(base, over):
             out[k] = v
     return out
 
-
 def _read_json(path):
     try:
         with io.open(path, encoding="utf-8") as f:
@@ -77,10 +75,11 @@ def _read_json(path):
     except (IOError, OSError, ValueError):
         return {}
 
-
 def load():
     cfg = _merge(DEFAULTS, _read_json(paths.config_path()))
-    cfg["edition"] = "teacher"
+    # Редакция пишется postinst при установке (debconf) и меняется `sudo dpkg-reconfigure schoolshield-teacher`.
+    ed = str(cfg.get("edition") or "teacher").strip().lower()
+    cfg["edition"] = "student" if ed == "student" else "teacher"
     if cfg.get("dns") not in DNS_PROVIDERS and cfg.get("dns") != "None":
         cfg["dns"] = "AdGuardFamily"
     try:
@@ -90,7 +89,6 @@ def load():
     cfg["ai"]["threshold"] = min(0.99, max(0.5, th))
     return cfg
 
-
 def save(cfg):
     os.makedirs(paths.etc_dir(), exist_ok=True)
     tmp = paths.config_path() + ".tmp"
@@ -99,20 +97,18 @@ def save(cfg):
         f.write("\n")
     os.replace(tmp, paths.config_path())
 
-
 # ----------------------------------------------------------------------------- настройки пользователя
 
-PREF_DEFAULTS = {"theme": "light", "size": "large", "favorites": [], "sections": ["home", "files", "docs", "media", "apps", "net", "settings", "help", "protect"]}
-
+PREF_DEFAULTS = {"theme": "light", "size": "large", "block_games": False, "favorites": [], "sections": ["home", "files", "docs", "media", "apps", "net", "settings", "help", "protect"]}
 
 def load_prefs():
     return _merge(PREF_DEFAULTS, _read_json(os.path.join(paths.user_config_dir(), "prefs.json")))
-
 
 def save_prefs(prefs):
     clean = _merge(PREF_DEFAULTS, {
         "theme": "dark" if prefs.get("theme") == "dark" else "light",
         "size": prefs.get("size") if prefs.get("size") in ("normal", "large", "huge") else "large",
+        "block_games": bool(prefs.get("block_games")),
         "favorites": [str(x) for x in prefs.get("favorites", [])][:200],
     })
     d = paths.user_config_dir()

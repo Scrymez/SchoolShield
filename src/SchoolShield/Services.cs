@@ -22,6 +22,8 @@ namespace SchoolShield
         public string Theme = "";
         /// <summary>Text size of the teacher's centre: "normal", "large" or "huge". Empty = large for teachers.</summary>
         public string TextSize = "";
+        /// <summary>Teacher's centre: the teacher forbids games on this computer himself (settings, "Games"). Default: allowed.</summary>
+        public bool BlockGames;
 
         private static string FilePath
         {

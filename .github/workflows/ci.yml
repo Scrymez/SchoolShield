@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Linux tests
+        run: python3 -W ignore -I -m unittest discover -s linux/tests -v
+      - name: Build and verify the deb package
+        run: python3 linux/packaging/build_deb.py --out dist
+
+  windows-installer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zip openssl perl
+      - name: Cache prerequisites (VC++ runtime, AI model)
+        uses: actions/cache@v4
+        with:
+          path: ~/.schoolshield/prereq
+          key: prereq-${{ hashFiles('src/Shared/Release.cs') }}
+      - name: Build installer without signature
+        run: bash tools/build.sh --no-sign
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: schoolshield-unsigned
+          path: |
+            dist/SchoolShield-Setup-*.exe
+            dist/schoolshield-teacher_*_all.deb
+            dist/*.sha256

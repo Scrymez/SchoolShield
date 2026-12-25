@@ -166,7 +166,9 @@ namespace SchoolShield
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            ClientSize = new Size(680, 560);
+            bool teacher = cfg.IsTeacher();
+            int shift = teacher ? 70 : 0;              // the teacher has no student account: the dialog is shorter
+            ClientSize = new Size(680, 560 - shift);
             BackColor = Theme.Background;
             ForeColor = Theme.Text;
             Font = Theme.UiFont(10.5f);
@@ -179,7 +181,12 @@ namespace SchoolShield
             Controls.Add(title);
 
             Label what = new Label();
-            what.Text = "SchoolShield будет полностью удалён с этого компьютера:\n"
+            what.Text = teacher
+                ? "SchoolShield будет полностью удалён с этого компьютера:\n"
+                + "•  выключится защита 18+: семейный DNS, политики браузеров, охрана окон;\n"
+                + "•  удалятся Центр учителя, ярлыки и запись в «Установке и удалении программ».\n\n"
+                + "Ваши файлы и документы не затрагиваются. Это нельзя отменить. Установить заново можно, скачав SchoolShield с GitHub. Чтобы Windows убрала файлы, занятые работающей программой, потом перезагрузите компьютер."
+                : "SchoolShield будет полностью удалён с этого компьютера:\n"
                 + "•  вернётся обычный рабочий стол Windows, отключится автовход ученика;\n"
                 + "•  снимутся все ограничения: запрет установки, политики браузеров, DNS-фильтр, правила брандмауэра, запрет просмотра дисков;\n"
                 + "•  удалятся лаунчер, панель, ярлыки и запись в «Установке и удалении программ».\n\n"
@@ -199,19 +206,21 @@ namespace SchoolShield
             student.Location = new Point(20, 304);
             student.ForeColor = Color.FromArgb(251, 191, 36);
             student.Enabled = hasStudent;
+            student.Visible = !teacher;
             Controls.Add(student);
             Label warn = new Label();
             warn.Text = hasStudent ? "Файлы ученика удалятся безвозвратно. Если не уверены, оставьте галочку снятой." : "Учётной записи ученика на этом компьютере нет.";
             warn.ForeColor = Theme.Muted;
             warn.SetBounds(40, 330, 620, 24);
+            warn.Visible = !teacher;
             Controls.Add(warn);
 
             Label ask = new Label();
             ask.Text = "Для подтверждения введите слово " + Word + ":";
-            ask.SetBounds(20, 380, 640, 24);
+            ask.SetBounds(20, 380 - shift, 640, 24);
             Controls.Add(ask);
 
-            confirm.SetBounds(20, 410, 300, 28);
+            confirm.SetBounds(20, 410 - shift, 300, 28);
             confirm.BackColor = Theme.Card;
             confirm.ForeColor = Theme.Text;
             confirm.BorderStyle = BorderStyle.FixedSingle;
@@ -220,7 +229,7 @@ namespace SchoolShield
 
             go = UiKit.Flat("Самоликвидация", delegate { Run(cfg); });
             go.AutoSize = false;
-            go.SetBounds(20, 470, 300, 44);
+            go.SetBounds(20, 470 - shift, 300, 44);
             go.BackColor = Theme.Danger;
             go.ForeColor = Color.White;
             go.Enabled = false;
@@ -228,7 +237,7 @@ namespace SchoolShield
 
             Button cancel = UiKit.Flat("Отмена", delegate { DialogResult = DialogResult.Cancel; Close(); });
             cancel.AutoSize = false;
-            cancel.SetBounds(340, 470, 320, 44);
+            cancel.SetBounds(340, 470 - shift, 320, 44);
             Controls.Add(cancel);
             CancelButton = cancel;
         }
@@ -242,16 +251,47 @@ namespace SchoolShield
                 return;
             }
             string args = "/uninstall /auto" + (purge.Checked ? " /purge" : "") + (student.Enabled && student.Checked ? " /removestudent" : "");
-            try
+            Log.Write("admin", "Самоликвидация: " + args);
+            go.Enabled = false;
+            bool teacher = cfg.IsTeacher();
+            // Windows may ask for the administrator's consent here: wait for the answer off the window thread, so that the dialog never freezes.
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
-                Log.Write("admin", "Самоликвидация: " + args);
-                System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo(setup, args);
-                psi.UseShellExecute = true;       // this panel is elevated already, so the installer does not ask again
-                System.Diagnostics.Process.Start(psi);
-                DialogResult = DialogResult.OK;
-                Close();
+                string failure = null;
+                try
+                {
+                    if (teacher) StopOtherCopies();       // the background guard would keep files busy and keep closing windows
+                    System.Diagnostics.ProcessStartInfo psi = new System.Diagnostics.ProcessStartInfo(setup, args);
+                    psi.UseShellExecute = true;           // the installer asks for administrator rights itself when this program has none
+                    System.Diagnostics.Process.Start(psi);
+                }
+                catch (System.ComponentModel.Win32Exception ex)
+                {
+                    failure = ex.NativeErrorCode == 1223 ? "Запрос прав администратора отклонён. Нажмите «Самоликвидация» ещё раз и подтвердите." : "Не удалось запустить удаление: " + ex.Message;
+                }
+                catch (Exception ex) { failure = "Не удалось запустить удаление: " + ex.Message; }
+                try
+                {
+                    BeginInvoke(new Action(delegate
+                    {
+                        if (failure == null) { DialogResult = DialogResult.OK; Close(); return; }
+                        go.Enabled = confirm.Text.Trim().ToUpperInvariant() == Word;
+                        MessageBox.Show(this, failure, "Самоликвидация");
+                    }));
+                }
+                catch { }
+            });
+        }
+
+        /// <summary>Ends the other running copies of the program (the teacher's background guard) before the installer removes the files.</summary>
+        private static void StopOtherCopies()
+        {
+            int me = System.Diagnostics.Process.GetCurrentProcess().Id;
+            foreach (System.Diagnostics.Process p in System.Diagnostics.Process.GetProcessesByName("SchoolShield"))
+            {
+                try { if (p.Id != me) p.Kill(); } catch { }
+                finally { p.Dispose(); }
             }
-            catch (Exception ex) { MessageBox.Show(this, "Не удалось запустить удаление: " + ex.Message, "Самоликвидация"); }
         }
     }
 

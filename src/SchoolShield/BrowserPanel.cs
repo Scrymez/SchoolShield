@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -56,6 +57,10 @@ namespace SchoolShield
         private bool started;
         private bool internalNav;
         private string pendingUrl;
+        private string cachedPageHost = "";
+        private string lastSafeSearch = "";
+        private DateTime lastSafeSearchAt = DateTime.MinValue;
+        private DateTime lastReloadAt = DateTime.MinValue;
 
         public BrowserPanel(MainForm main)
         {
@@ -140,7 +145,17 @@ namespace SchoolShield
                 CoreWebView2EnvironmentOptions opts = new CoreWebView2EnvironmentOptions();
                 opts.Language = "ru";
                 CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, dataDir, opts);
-                await web.EnsureCoreWebView2Async(env);
+                // Ограничение ожидания: если WebView2 не стартует (старая Windows 10, повреждённый runtime),
+                // лаунчер не должен молча висеть с пустой областью.
+                Task create = web.EnsureCoreWebView2Async(env);
+                if (await Task.WhenAny(create, Task.Delay(25000)) != create)
+                {
+                    started = false;
+                    Log.Write("web", "WebView2 не запустился за 25 секунд");
+                    ShowFailure("Встроенный браузер не запустился за 25 секунд. Перезапустите лаунчер; если не поможет — сообщите учителю.");
+                    return;
+                }
+                await create;
                 core = web.CoreWebView2;
 
                 Configure(env);
@@ -211,10 +226,11 @@ namespace SchoolShield
             {
                 string src = core.Source ?? "";
                 if (!src.StartsWith("data:")) address.Text = src;
+                cachedPageHost = WebPolicy.HostOf(src);   // один раз на страницу, а не на каждый запрос
                 UpdateButtons();
             };
             core.NavigationCompleted += delegate { internalNav = false; UpdateButtons(); CheckTitle(); };
-            core.ProcessFailed += delegate { BeginInvoke(new Action(delegate { try { core.Reload(); } catch { } })); };
+            core.ProcessFailed += OnProcessFailed;
 
             core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += delegate (object s, CoreWebView2WebResourceRequestedEventArgs e)
@@ -222,7 +238,8 @@ namespace SchoolShield
                 try
                 {
                     string reqHost = WebPolicy.HostOf(e.Request.Uri);
-                    string pageHost = WebPolicy.HostOf(core.Source ?? "");
+                    string pageHost = cachedPageHost;
+                    if (pageHost.Length == 0) pageHost = WebPolicy.HostOf(core.Source ?? "");
                     if (policy.IsAdRequest(reqHost, pageHost))
                     {
                         e.Response = env.CreateWebResourceResponse(null, 204, "No Content", "");
@@ -232,6 +249,28 @@ namespace SchoolShield
                 }
                 catch { /* never break page loading */ }
             };
+        }
+
+        /// <summary>
+        /// Сбой процесса WebView2. Раньше здесь было безоговорочное core.Reload(): если тяжёлая страница роняла
+        /// рендерер, она перезагружалась снова и снова, и браузер выглядел «зависшим». Теперь перезагрузка не чаще
+        /// одного раза в 10 секунд, иначе — понятное сообщение.
+        /// </summary>
+        private void OnProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
+        {
+            try
+            {
+                Log.Write("web", "Сбой процесса WebView2: " + e.ProcessFailedKind);
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) return;
+                if ((DateTime.UtcNow - lastReloadAt).TotalSeconds < 10)
+                {
+                    ShowFailure("Страница перестала отвечать и не открывается заново. Нажмите «Обновить» сверху или откройте другой сайт.");
+                    return;
+                }
+                lastReloadAt = DateTime.UtcNow;
+                BeginInvoke(new Action(delegate { try { core.Reload(); } catch { } }));
+            }
+            catch { }
         }
 
         private void OnNavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)
@@ -249,11 +288,26 @@ namespace SchoolShield
                 Uri safe = policy.ApplySafeSearch(u);
                 if (!object.ReferenceEquals(safe, u))
                 {
-                    e.Cancel = true;
                     string target = safe.AbsoluteUri;
-                    BeginInvoke(new Action(delegate { core.Navigate(target); }));
+                    // Защита от бесконечной перезагрузки: если ту же самую переписанную ссылку уже отправляли
+                    // меньше трёх секунд назад (сайт сам сбрасывает SafeSearch), пускаем страницу как есть.
+                    bool again = string.Equals(target, lastSafeSearch, StringComparison.OrdinalIgnoreCase)
+                        && (DateTime.UtcNow - lastSafeSearchAt).TotalSeconds < 3;
+                    lastSafeSearch = target;
+                    lastSafeSearchAt = DateTime.UtcNow;
+                    if (!again)
+                    {
+                        e.Cancel = true;
+                        BeginInvoke(new Action(delegate { TryNavigate(target); }));
+                    }
                 }
             }
+        }
+
+        private void TryNavigate(string url)
+        {
+            try { if (core != null) core.Navigate(url); }
+            catch (Exception ex) { Log.Write("web", "Переход не удался: " + ex.Message); }
         }
 
         private void OnFrameNavigationStarting(object sender, CoreWebView2NavigationStartingEventArgs e)

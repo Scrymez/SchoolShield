@@ -197,6 +197,17 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(st["applied"])
         self.assertIn("dns_choices", st)
 
+    def test_uninstall_needs_the_confirmation_word(self):
+        import unittest.mock as mock
+        with mock.patch("schoolshield_teacher.server._pkexec", return_value=(True, ["done"])) as run:
+            code, body = self.get("/api/uninstall", method="POST", body={"word": "нет"})
+            self.assertFalse(json.loads(body)["ok"])
+            self.assertFalse(run.called)                       # without the word nothing is run
+            code, body = self.get("/api/uninstall", method="POST", body={"word": " удалить "})
+            self.assertTrue(json.loads(body)["ok"])
+            run.assert_called_once_with(["uninstall"], timeout=1200)
+        self.assertEqual(self.get("/api/uninstall", method="POST", body={"word": "УДАЛИТЬ"}, origin="http://evil.example")[0], 403)
+
     def test_files_listing(self):
         with tempfile.TemporaryDirectory() as d:
             open(os.path.join(d, "a.txt"), "w").close()

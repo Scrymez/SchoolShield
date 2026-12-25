@@ -84,6 +84,7 @@ namespace SchoolShield
             private readonly Control sync = new Control();
             private readonly Guard guard;
             private readonly AiGuard ai;
+            private readonly System.Windows.Forms.Timer games = new System.Windows.Forms.Timer();
             private DateTime lastBalloon = DateTime.MinValue;
 
             public GuardContext(Config cfg)
@@ -107,8 +108,18 @@ namespace SchoolShield
                 guard = new Guard(cfg);
                 guard.Alert += delegate (ViolationKind k, string detail)
                 {
-                    Notify(k == ViolationKind.Adult ? "Материал 18+. Окно закрыто." : Sarcasm.PlainFor(k).Title + " " + Sarcasm.PlainFor(k).Line);
+                    Notify(k == ViolationKind.Adult ? "Материал 18+. Окно закрыто."
+                        : k == ViolationKind.Game ? "Игры выключены в настройках Центра учителя. Окно закрыто."
+                        : Sarcasm.PlainFor(k).Title + " " + Sarcasm.PlainFor(k).Line);
                 };
+
+                // The teacher switches games on and off in the centre (another process): follow his choice every few seconds.
+                games.Interval = 4000;
+                games.Tick += delegate
+                {
+                    try { State.GamesAllowed = !UserData.Load().BlockGames; } catch { }
+                };
+                games.Start();
                 guard.Start();
 
                 ai = new AiGuard(cfg);
@@ -150,6 +161,8 @@ namespace SchoolShield
                 {
                     try
                     {
+                        games.Stop();
+                        games.Dispose();
                         tray.Visible = false;
                         tray.Dispose();
                         guard.Dispose();

@@ -211,3 +211,82 @@ DP-1 disconnected (normal left inverted right x axis y axis)
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GamesGuardTests(unittest.TestCase):
+    """The teacher switches games off and on himself: the guard follows the setting."""
+
+    WINDOWS = ("0x04600003  0 1111  host Яндекс Игры - Играть онлайн - Mozilla Firefox\n"
+               "0x04800007  0 2222  host Урок: квадратные уравнения - LibreOffice Writer\n"
+               "0x05000001  0 3333  host Free porn videos - Firefox\n")
+
+    def make(self, block, procs=None):
+        from schoolshield_teacher import guard, lists
+        share = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "config"))
+        calls, sent = [], []
+        state = {"block": block, "now": 1000.0}
+
+        def runner(cmd):
+            calls.append(cmd)
+            return (0, self.WINDOWS) if cmd[:2] == ["wmctrl", "-lp"] else (0, "")
+
+        g = guard.Guard(cfg={"guard": {"enabled": True, "notify": False}}, patterns=lists.load_badwords(share), runner=runner,
+                        clock=lambda: state["now"], game_patterns=lists.load_gamewords(share), prefs=lambda: {"block_games": state["block"]},
+                        proc_lister=lambda: list(procs or []))
+        g._kill = lambda pid, title: None
+        g.log = lambda m: None
+        g._signal = lambda pid, sig: sent.append((pid, sig))
+        return g, calls, state, sent
+
+    def closed(self, calls):
+        return sorted(c[3] for c in calls if c[:3] == ["wmctrl", "-i", "-c"])
+
+    def test_games_allowed_only_adult_closes(self):
+        g, calls, _state, _sent = self.make(False)
+        g.tick()
+        self.assertEqual(self.closed(calls), ["0x05000001"])          # only the 18+ window
+
+    def test_games_blocked_closes_game_windows_too(self):
+        g, calls, _state, _sent = self.make(True)
+        g.tick()
+        self.assertEqual(self.closed(calls), ["0x04600003", "0x05000001"])
+        self.assertNotIn("0x04800007", self.closed(calls))             # the lesson stays
+
+    def test_switch_is_followed_within_seconds(self):
+        g, calls, state, _sent = self.make(False)
+        g.tick()
+        self.assertEqual(self.closed(calls), ["0x05000001"])
+        state["block"] = True
+        state["now"] += 5                                              # the guard rereads the setting every 4 seconds
+        g.closing.clear()
+        calls[:] = []
+        g.tick()
+        self.assertIn("0x04600003", self.closed(calls))
+        state["block"] = False
+        state["now"] += 5
+        g.closing.clear()
+        calls[:] = []
+        g.tick()
+        self.assertNotIn("0x04600003", self.closed(calls))
+
+    def test_game_programs_are_closed_politely_then_forced(self):
+        import signal
+        g, _calls, state, sent = self.make(True, procs=[(4100, "steam"), (4200, "libreoffice"), (4300, "supertuxkart")])
+        for _ in range(3):
+            g.tick()
+        self.assertEqual(sorted(p for p, s in sent if s == signal.SIGTERM), [4100, 4300])
+        self.assertNotIn(4200, [p for p, _s in sent])                  # a lesson program is never touched
+        state["now"] += 3
+        for _ in range(3):
+            g.tick()
+        self.assertEqual(sorted(p for p, s in sent if s == signal.SIGKILL), [4100, 4300])
+
+    def test_no_process_check_when_games_are_allowed(self):
+        g, _calls, _state, sent = self.make(False, procs=[(4100, "steam")])
+        for _ in range(6):
+            g.tick()
+        self.assertEqual(sent, [])
+
+    def test_pref_is_saved_and_defaults_off(self):
+        from schoolshield_teacher import config
+        self.assertFalse(config.PREF_DEFAULTS["block_games"])

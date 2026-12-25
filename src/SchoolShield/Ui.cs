@@ -273,6 +273,8 @@ namespace SchoolShield
         public StringAlignment HAlign = StringAlignment.Center;
         /// <summary>An icon (Segoe MDL2 Assets character) drawn before the text.</summary>
         public string Glyph;
+        /// <summary>The hint shown when the mouse rests on the button.</summary>
+        public string Tip { set { Fx.Tip(this, value); } }
         private readonly AnimValue hover;
         private readonly AnimValue press;
         private double ripple = -1;
@@ -989,6 +991,7 @@ namespace SchoolShield
         private bool silent;
 
         public event EventHandler QueryChanged;
+        public string Tip { set { Fx.Tip(this, value); Fx.Tip(box, value); } }
 
         public SearchBox(string placeholder)
         {

@@ -103,6 +103,7 @@ namespace SchoolShield
         public PlaceButton(PlaceInfo info)
         {
             Info = info;
+            Fx.Tip(this, "Открыть: " + info.Title);
             Dock = DockStyle.Top;
             Height = Metrics.U(info.Sub == null ? 54 : 64);
             Cursor = Cursors.Hand;
@@ -127,7 +128,12 @@ namespace SchoolShield
         protected override void OnMouseMove(MouseEventArgs e)
         {
             bool over = Info.Removable && EjectRect.Contains(e.Location);
-            if (over != overEject) { overEject = over; Invalidate(); }
+            if (over != overEject)
+            {
+                overEject = over;
+                Fx.Tip(this, over ? "Безопасно извлечь «" + Info.Title + "»: после этого флешку можно вынимать" : "Открыть: " + Info.Title);
+                Invalidate();
+            }
             base.OnMouseMove(e);
         }
 
@@ -296,7 +302,13 @@ namespace SchoolShield
         {
             int idx = -1;
             for (int i = 0; i < segs.Count; i++) if (!segs[i].Box.IsEmpty && segs[i].Box.Contains(e.Location)) idx = i;
-            if (idx != hot) { hot = idx; Cursor = idx >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
+            if (idx != hot)
+            {
+                hot = idx;
+                Cursor = idx >= 0 ? Cursors.Hand : Cursors.Default;
+                Fx.Tip(this, idx >= 0 ? "Перейти в папку: " + segs[idx].Text : "");
+                Invalidate();
+            }
             base.OnMouseMove(e);
         }
 
@@ -354,6 +366,7 @@ namespace SchoolShield
             cancel = (MotionButton)UiKit.Flat("Отмена", delegate { if (CancelClicked != null) CancelClicked(this, EventArgs.Empty); });
             cancel.AutoSize = false;
             cancel.Font = Fx.Ui(Metrics.Fz(11), FontStyle.Bold);
+            cancel.Tip = "Остановить копирование. Уже скопированное останется на месте";
             Controls.Add(cancel);
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Resize += delegate { cancel.SetBounds(Width - Metrics.U(130), (Height - Metrics.U(44)) / 2, Metrics.U(116), Metrics.U(44)); };
@@ -543,6 +556,7 @@ namespace SchoolShield
         {
             MotionButton b = (MotionButton)(primary ? UiKit.Accent(text, click) : UiKit.Flat(text, click));
             b.Glyph = glyph;
+            b.Tip = TeacherTips.For(text);
             b.Font = Fx.Ui(Metrics.Fz(11), primary ? FontStyle.Bold : FontStyle.Regular);
             b.AutoSize = false;
             b.Size = new Size(b.GetPreferredSize(Size.Empty).Width + Metrics.U(6), Metrics.U(50));

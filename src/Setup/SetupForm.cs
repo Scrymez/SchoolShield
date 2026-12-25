@@ -344,6 +344,18 @@ namespace SchoolShield.Setup
                             Append("Обновление установлено. Чтобы изменения вступили в силу на компьютерах учеников, перезагрузите их.");
                             Append("Если не хватает Visual C++, WebView2 или модели ИИ, они докачаются, когда вы откроете панель администратора.");
                         }
+                        if (!failed && uninstall && auto)
+                        {
+                            // Самоликвидация из панели администратора: установщик запущен из удаляемой папки, поэтому окно
+                            // закрывается само — иначе отложенный "rd /s /q" не сможет убрать занятые файлы.
+                            Append("Готово. Окно закроется само. Если что-то осталось на диске, перезагрузите компьютер: Windows уберёт остатки.");
+                            System.Threading.Timer closer = null;
+                            closer = new System.Threading.Timer(delegate
+                            {
+                                try { BeginInvoke(new Action(delegate { Close(); })); } catch { }
+                                try { if (closer != null) closer.Dispose(); } catch { }
+                            }, null, 900, System.Threading.Timeout.Infinite);
+                        }
                     }));
                 }
                 catch { }

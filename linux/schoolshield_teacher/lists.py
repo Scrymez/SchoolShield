@@ -118,5 +118,10 @@ def load_badwords(share_dir, extra_path=None):
     return compile_words(lines)
 
 
+def load_gamewords(share_dir):
+    """Слова в заголовках окон игровых сайтов и программ (тот же файл gamewords.txt, что у Windows-версии)."""
+    return compile_words(_read_text_lines(os.path.join(share_dir, "gamewords.txt")))
+
+
 def is_bad_text(patterns, text):
     return textguard.matches(patterns, text)
