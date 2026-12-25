@@ -46,7 +46,7 @@ jobs:
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::SS_SIGNING_KEY is not set: the release will be a DRAFT without signatures (the updater will refuse such files)."
+            echo "::warning::SS_SIGNING_KEY is not set: building unsigned files only. The updater refuses unsigned packages, so the signed release is published locally by tools/release.sh."
           fi
       - name: Tag must match the project version
         run: |
@@ -60,7 +60,17 @@ jobs:
       - name: Build
         run: |
           if [ "${{ steps.key.outputs.signed }}" = "true" ]; then bash tools/build.sh; else bash tools/build.sh --no-sign; fi
-      - name: Publish GitHub Release
+      - name: Keep unsigned files as build artifacts
+        if: steps.key.outputs.signed != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: schoolshield-unsigned-${{ github.ref_name }}
+          path: |
+            dist/SchoolShield-Setup-*.exe
+            dist/schoolshield-teacher_*_all.deb
+            dist/*.sha256
+      - name: Publish GitHub Release (only when the key is configured)
+        if: steps.key.outputs.signed == 'true'
         run: |
           TAG="$GITHUB_REF_NAME"
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then TAG="${{ inputs.tag }}"; fi
@@ -69,6 +79,9 @@ jobs:
                    dist/schoolshield-teacher_*_all.deb dist/schoolshield-teacher_*_all.deb.sig dist/schoolshield-teacher_*_all.deb.sha256; do
             [ -f "$f" ] && ARGS+=("$f")
           done
-          EXTRA=()
-          if [ "${{ steps.key.outputs.signed }}" != "true" ]; then EXTRA+=(--draft); fi
-          gh release create "$TAG" "${ARGS[@]}" --title "SchoolShield ${TAG#v}" --generate-notes "${EXTRA[@]}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ARGS[@]}" --clobber
+            gh release edit "$TAG" --title "SchoolShield ${TAG#v}" --latest
+          else
+            gh release create "$TAG" "${ARGS[@]}" --title "SchoolShield ${TAG#v}" --generate-notes --latest
+          fi
