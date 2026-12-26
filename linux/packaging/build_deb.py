@@ -34,7 +34,7 @@ Installed-Size: {size}
 Pre-Depends: debconf (>= 0.5) | debconf-2.0
 Depends: python3 (>= 3.8), python3-gi, gir1.2-webkit2-4.1 | gir1.2-webkit2-4.0, wmctrl, libnotify-bin, policykit-1 | polkitd, openssl, network-manager, xdg-utils, libglib2.0-bin
 Recommends: python3-pil, python3-numpy, python3-venv, pulseaudio-utils, libreoffice
-Suggests: wine, bottles
+Suggests: wine, bottles, xdotool, scrot, ffmpeg
 Homepage: https://github.com/Scrymez/SchoolShield
 Description: SchoolShield: фильтр 18+ и Центр учителя (редакция выбирается при установке)
  Для компьютеров учителей или учеников на Linux Mint. При установке спрашивается редакция:
@@ -83,6 +83,7 @@ def collect():
     add("usr/share/schoolshield-teacher/config/gamewords.txt", read(os.path.join(cfg, "gamewords.txt")))
     add("usr/share/applications/schoolshield-teacher.desktop", read(os.path.join(FILES_DIR, "schoolshield-teacher.desktop")))
     add("etc/xdg/autostart/schoolshield-teacher-guard.desktop", read(os.path.join(FILES_DIR, "schoolshield-teacher-guard.desktop")))
+    add("etc/xdg/autostart/schoolshield-teacher-netagent.desktop", read(os.path.join(FILES_DIR, "schoolshield-teacher-netagent.desktop")))
     add("usr/share/polkit-1/actions/ru.schoolshield.teacher.policy", read(os.path.join(FILES_DIR, "ru.schoolshield.teacher.policy")))
     add("usr/share/icons/hicolor/scalable/apps/schoolshield-teacher.svg", read(os.path.join(FILES_DIR, "schoolshield-teacher.svg")))
     add("usr/share/doc/schoolshield-teacher/copyright", read(os.path.join(FILES_DIR, "copyright")))
@@ -168,7 +169,10 @@ def verify(path):
     data = tarfile.open(fileobj=io.BytesIO(members["data.tar.gz"]), mode="r:gz")
     files = {m.name[2:]: m for m in data.getmembers() if m.isfile()}
     for must in ("usr/bin/schoolshield-teacher", "usr/lib/schoolshield-teacher/run.py", "usr/lib/schoolshield-teacher/schoolshield_teacher/__main__.py",
-                 "usr/lib/schoolshield-teacher/schoolshield_teacher/ui/index.html", "usr/share/schoolshield-teacher/config/blocklist.txt",
+                 "usr/lib/schoolshield-teacher/schoolshield_teacher/ui/index.html", "usr/lib/schoolshield-teacher/schoolshield_teacher/netagent.py",
+                 "usr/lib/schoolshield-teacher/schoolshield_teacher/remote.py", "usr/lib/schoolshield-teacher/schoolshield_teacher/netapi.py",
+                 "etc/xdg/autostart/schoolshield-teacher-netagent.desktop",
+                 "usr/share/schoolshield-teacher/config/blocklist.txt",
                  "usr/share/schoolshield-teacher/config/badwords-teacher.txt"):
         assert must in files, "в пакете нет " + must
     assert "etc/schoolshield/config.json" not in files, "config.json должен создавать postinst, а не пакет"

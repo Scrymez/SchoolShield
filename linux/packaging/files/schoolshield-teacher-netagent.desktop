@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SchoolShield — сетевой агент
+Comment=Отвечает консоли администратора SchoolShield в локальной сети (если задан ключ в /etc/schoolshield/config.json)
+Exec=/usr/bin/schoolshield-teacher netagent
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=8

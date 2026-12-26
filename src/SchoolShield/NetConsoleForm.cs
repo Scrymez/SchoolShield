@@ -10,7 +10,7 @@ namespace SchoolShield
     /// <summary>
     /// Консоль администратора SchoolShield: компьютеры школы в сети. Поиск по UDP, состояние, журнал, запрет игр,
     /// удалённый экран с управлением мышью и клавиатурой (как в AnyDesk, но только в локальной сети и с общим ключом).
-    /// Открывается ролью «SchoolShield.exe --netconsole».
+    /// Открывается ролью «SchoolShield.exe --netconsole», а также встраивается в панель администратора (embedded = true).
     /// </summary>
     internal sealed class NetConsoleForm : Form
     {
@@ -22,12 +22,14 @@ namespace SchoolShield
         private NetSettings settings;
         private bool scanning;
 
-        public NetConsoleForm()
+        public NetConsoleForm(bool embedded = false)
         {
             settings = NetSettings.Load();
             Text = "SchoolShield — компьютеры в сети";
-            Fx.FadeIn(this, 200);
+            if (!embedded) Fx.FadeIn(this, 200);
             StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(1000, 700);
             MinimumSize = new Size(760, 520);
             BackColor = Theme.Background;
@@ -76,6 +78,8 @@ namespace SchoolShield
             status.Text = "Нажмите «Найти компьютеры». На каждом управляемом компьютере должен быть запущен агент: SchoolShield.exe --netagent";
             status.ForeColor = Theme.Muted;
             status.SetBounds(18, 160, 960, 40);
+            status.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            status.AutoEllipsis = true;
             Controls.Add(status);
 
             list.SetBounds(0, 200, 1000, 480);
@@ -167,8 +171,8 @@ namespace SchoolShield
 
                 Label stateLine = new Label();
                 stateLine.ForeColor = Theme.Muted;
-                stateLine.SetBounds(16, 90, card.Width - 500, 28);
-                stateLine.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+                stateLine.SetBounds(16, 90, Math.Max(120, card.Width - 500), 28);
+                stateLine.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
                 stateLine.AutoEllipsis = true;
                 card.Controls.Add(stateLine);
 

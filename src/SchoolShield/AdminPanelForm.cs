@@ -659,6 +659,7 @@ namespace SchoolShield
                 Add("about", "О программе", BuildAbout);
             }
 
+            Add("net", "Компьютеры в сети", BuildNet);
             for (int i = order.Count - 1; i >= 0; i--) nav.Controls.Add(navButtons[order[i]]);
             BrandControl brand = new BrandControl();
             brand.ForceLabels = true;
@@ -686,6 +687,7 @@ namespace SchoolShield
                 case "ai": return "\uE7B3";
                 case "wifi": return "\uE701";
                 case "update": return "\uE895";
+                case "net": return "\uE968";
                 case "settings": return "\uE713";
                 case "log": return "\uE8A5";
                 default: return "\uE946";
@@ -1798,6 +1800,19 @@ namespace SchoolShield
         }
 
         // ---------------------------------------------------------------- log
+
+        /// <summary>Сеть SchoolShield: консоль компьютеров в сети (та же, что --netconsole), встроенная в панель.</summary>
+        private Control BuildNet()
+        {
+            Panel p = new Panel();
+            NetConsoleForm inner = new NetConsoleForm(true);
+            inner.TopLevel = false;
+            inner.FormBorderStyle = FormBorderStyle.None;
+            inner.Dock = DockStyle.Fill;
+            p.Controls.Add(inner);
+            inner.Show();
+            return p;
+        }
 
         private Control BuildLog()
         {
