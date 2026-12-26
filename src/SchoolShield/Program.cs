@@ -11,11 +11,13 @@ namespace SchoolShield
     internal static class Program
     {
         /// <summary>
-        /// One executable, four roles:
+        /// One executable, seven roles:
         ///   (started by Windows as the shell)   administrator account -> normal Windows desktop and idle (the process
         ///                                       must stay alive, otherwise Winlogon ends the session);
         ///                                       any other account      -> student launcher.
         ///   --admin / desktop icon              administrator panel (asks for the Windows admin password if needed).
+        ///   --netagent                          network agent: answers the school network console (needs a key in net.json).
+        ///   --netconsole                        network console: finds SchoolShield computers in the LAN, remote screen and input.
         ///   --preview                           windowed test mode of the launcher, blocks nothing.
         ///   --set-code                          dialog for changing the admin code (run elevated).
         /// </summary>
@@ -31,6 +33,15 @@ namespace SchoolShield
             if (Array.IndexOf(args, "--set-code") >= 0)
             {
                 Application.Run(new SetCodeForm());
+                return 0;
+            }
+
+            if (Array.IndexOf(args, "--netagent") >= 0) return NetAgent.RunAgent();
+            if (Array.IndexOf(args, "--netconsole") >= 0)
+            {
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += delegate (object s, ThreadExceptionEventArgs e) { Log.Write("crash", e.Exception.ToString()); };
+                Application.Run(new NetConsoleForm());
                 return 0;
             }
 

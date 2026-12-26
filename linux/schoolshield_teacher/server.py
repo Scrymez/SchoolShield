@@ -18,7 +18,7 @@ import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import apply as apply_mod, apps, config, devices, fileops, guard, paths, system, updater, aiscan, VERSION, AUTHOR, SITE_URL
+from . import apply as apply_mod, apps, config, devices, fileops, guard, netapi, paths, system, updater, aiscan, VERSION, AUTHOR, SITE_URL
 
 UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui")
 PKEXEC_BIN = "/usr/bin/schoolshield-teacher"
@@ -165,6 +165,27 @@ def make_handler(center):
                     return self._send(200, updater.check())
                 if path == "/api/guard/log":
                     return self._send(200, {"lines": _tail(os.path.join(paths.user_state_dir(), "guard.log"), 60)})
+                if path == "/api/net/settings":
+                    return self._send(200, netapi.settings())
+                if path == "/api/net/scan":
+                    try:
+                        secs = float((query.get("seconds") or ["2.5"])[0])
+                    except ValueError:
+                        secs = 2.5
+                    return self._send(200, netapi.scan(max(0.5, min(8.0, secs))))
+                if path == "/api/net/status":
+                    return self._send(200, netapi.status((query.get("host") or [""])[0], (query.get("port") or [""])[0]))
+                if path == "/api/net/log":
+                    return self._send(200, netapi.log((query.get("host") or [""])[0], (query.get("port") or [""])[0], (query.get("n") or ["40"])[0]))
+                if path == "/api/net/screen":
+                    try:
+                        qn = int((query.get("q") or ["60"])[0])
+                    except ValueError:
+                        qn = 60
+                    data, mime, err = netapi.screen((query.get("host") or [""])[0], (query.get("port") or [""])[0], qn)
+                    if data is None:
+                        return self._send(503, {"ok": False, "error": err})
+                    return self._send(200, data, mime, {"Cache-Control": "no-store"})
             except Exception as e:      # одна ошибка не должна ронять сервер
                 return self._send(500, {"error": str(e)})
             self._deny(404, "Not found")
@@ -255,6 +276,10 @@ def make_handler(center):
                     return self._send(200, {"ok": system.power(str(body.get("action", "")))})
                 if path == "/api/prefs":
                     return self._send(200, config.save_prefs(body))
+                if path == "/api/net/games":
+                    return self._send(200, netapi.games(str(body.get("host", "")), body.get("port"), bool(body.get("block"))))
+                if path == "/api/net/input":
+                    return self._send(200, netapi.input_action(str(body.get("host", "")), body.get("port"), body.get("action") or {}))
                 if path == "/api/protection/apply":
                     ok, lines = _pkexec(["apply"])
                     return self._send(200, {"ok": ok, "lines": lines, "status": self._protection()})

@@ -2,6 +2,8 @@
 
   center [--browser]      Центр учителя (окно; --browser — во вкладке браузера)
   guard                   охрана сеанса (запускается автоматически при входе)
+  netagent                сетевой агент: отвечает консоли администратора в локальной сети
+  scan [--key K]          найти компьютеры SchoolShield в сети
   apply | remove          включить / отключить фильтр 18+ (нужен root: sudo или pkexec)
   uninstall               полностью удалить программу с этого компьютера (нужен root)
   status [--json]         что сейчас включено
@@ -22,13 +24,11 @@ import time
 
 from . import VERSION, config, paths
 
-
 def _need_root():
     if paths.ROOT or os.geteuid() == 0:
         return True
     sys.stderr.write("Нужны права администратора. Выполните: sudo schoolshield-teacher %s\n" % " ".join(sys.argv[1:]))
     return False
-
 
 def _center(argv):
     from . import server, window
@@ -69,7 +69,6 @@ def _center(argv):
     httpd.shutdown()
     return 0
 
-
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     cmd = argv[0] if argv else "center"
@@ -83,6 +82,12 @@ def main(argv=None):
     if cmd == "guard":
         from . import guard
         return guard.main()
+    if cmd == "netagent":
+        from . import netagent
+        return netagent.main(rest)
+    if cmd == "scan":
+        from . import netagent
+        return netagent.scan_cli(rest)
     if cmd == "status":
         from . import apply
         st = apply.status()
@@ -141,7 +146,6 @@ def main(argv=None):
     sys.stderr.write(__doc__)
     return 64
 
-
 def _set_config(raw):
     from . import apply
     try:
@@ -172,7 +176,6 @@ def _set_config(raw):
             return 1
     config.save(current)
     return 0 if apply.apply_all() else 2
-
 
 if __name__ == "__main__":
     sys.exit(main())
