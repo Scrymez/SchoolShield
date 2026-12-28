@@ -43,6 +43,15 @@ namespace SchoolShield
         private IntPtr hook = IntPtr.Zero;
         private readonly uint ownPid;
 
+        /// <summary>Ctrl+plus (+1), Ctrl+minus (-1), Ctrl+0 (0), Ctrl+wheel (same signs). Ничего не блокирует.</summary>
+        public Action<int> ZoomCallback;
+        private delegate IntPtr MouseProc(int nCode, IntPtr wParam, IntPtr lParam);
+        [StructLayout(LayoutKind.Sequential)] private struct MSLLHOOKSTRUCT { public int x, y; public uint mouseData, flags, time; public IntPtr extra; }
+        [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookExW(int idHook, MouseProc lpfn, IntPtr hMod, uint dwThreadId);
+        private const int WH_MOUSE_LL = 14;
+        private MouseProc mouseProc;
+        private IntPtr mouseHook = IntPtr.Zero;
+
         public KeyboardHook()
         {
             proc = Callback;
@@ -58,6 +67,14 @@ namespace SchoolShield
             }
             if (hook == IntPtr.Zero)
                 Log.Write("hook", "Не удалось установить хук клавиатуры, код " + Marshal.GetLastWin32Error());
+            try
+            {
+                mouseProc = MouseCallback;
+                using (Process p = Process.GetCurrentProcess())
+                using (ProcessModule m = p.MainModule)
+                    mouseHook = SetWindowsHookExW(WH_MOUSE_LL, mouseProc, Native.GetModuleHandle(m.ModuleName), 0);
+            }
+            catch { }
         }
 
         private static bool Down(int vk)
@@ -85,6 +102,13 @@ namespace SchoolShield
                     Native.KBDLLHOOKSTRUCT k = (Native.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(Native.KBDLLHOOKSTRUCT));
                     bool ctrl = Down(Native.VK_CONTROL);
                     bool alt = (k.flags & 0x20) != 0 || Down(Native.VK_MENU);
+                    if (ctrl && ZoomCallback != null)
+                    {
+                        int vk = (int)k.vkCode;
+                        if (vk == 0xBB || vk == 0x6B) ZoomCallback(1);
+                        else if (vk == 0xBD || vk == 0x6D) ZoomCallback(-1);
+                        else if (vk == 0x30 || vk == 0x60) ZoomCallback(0);
+                    }
                     if (ShouldBlock(k.vkCode, ctrl, alt)) return (IntPtr)1;
                 }
                 catch { /* never break the keyboard */ }
@@ -106,8 +130,24 @@ namespace SchoolShield
             return false;
         }
 
+        private IntPtr MouseCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        {
+            try
+            {
+                if (nCode >= 0 && ZoomCallback != null && wParam.ToInt32() == 0x020A && Down(Native.VK_CONTROL))
+                {
+                    MSLLHOOKSTRUCT m = (MSLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(MSLLHOOKSTRUCT));
+                    short delta = (short)((m.mouseData >> 16) & 0xFFFF);
+                    if (delta != 0) ZoomCallback(delta > 0 ? 1 : -1);
+                }
+            }
+            catch { }
+            return Native.CallNextHookEx(mouseHook, nCode, wParam, lParam);
+        }
+
         public void Dispose()
         {
+            if (mouseHook != IntPtr.Zero) { try { Native.UnhookWindowsHookEx(mouseHook); } catch { } mouseHook = IntPtr.Zero; }
             if (hook != IntPtr.Zero)
             {
                 Native.UnhookWindowsHookEx(hook);

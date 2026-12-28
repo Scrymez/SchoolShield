@@ -1250,6 +1250,7 @@ namespace SchoolShield
         public override void OnAppsChanged() { if (browser == null) Rebuild(); }
 
         public void Navigate(string url) { if (browser != null) browser.Navigate(url); }
+        public void ZoomKey(int dir) { if (browser != null) browser.ZoomKey(dir); }
         public void Blank() { if (browser != null) browser.Blank(); }
 
         private void Fit()

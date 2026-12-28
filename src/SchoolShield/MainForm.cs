@@ -51,6 +51,8 @@ namespace SchoolShield
         private bool workAreaChanged;
         private bool desktopMode;
         private Button navToggle, navRestore;
+        private Panel rail;
+        private Label railBell, railStatus;
         private bool navHidden, immersive;
 
         public MainForm(Config cfg)
@@ -197,6 +199,29 @@ namespace SchoolShield
             navHidden = false; immersive = false;
             ResumeLayout();
 
+            rail = new Panel();
+            rail.Dock = DockStyle.Right;
+            rail.Width = Metrics.S(300);
+            rail.BackColor = Theme.Background;
+            Label railTitle = new Label();
+            railTitle.Text = "Электронный журнал · МЭШ";
+            railTitle.Dock = DockStyle.Top; railTitle.Height = Metrics.S(24);
+            railTitle.ForeColor = Theme.Muted; railTitle.Font = Theme.UiFont(9.5f, FontStyle.Bold);
+            MotionButton journal = new MotionButton(BtnKind.Primary, "Открыть журнал", null);
+            journal.Dock = DockStyle.Top; journal.Height = Metrics.S(36);
+            journal.Click += delegate { try { OpenUrl("https://myschool.05edu.ru/05/"); } catch { } };
+            railBell = new Label();
+            railBell.Dock = DockStyle.Top; railBell.Height = Metrics.S(54);
+            railBell.ForeColor = Theme.Text; railBell.Font = Theme.UiFont(10.5f, FontStyle.Bold);
+            railStatus = new Label();
+            railStatus.Dock = DockStyle.Fill;
+            railStatus.ForeColor = Theme.Muted; railStatus.Font = Theme.UiFont(9.5f);
+            railStatus.Text = "Защита 18+ включена\nИгры: по настройке администратора\nВерсия " + AppInfo.VersionString;
+            rail.Controls.Add(railStatus);
+            rail.Controls.Add(railBell);
+            rail.Controls.Add(journal);
+            rail.Controls.Add(railTitle);
+            Controls.Add(rail);
             PlaceHeader();
             ShowSection(sections.ContainsKey(openSection) ? openSection : order[0]);
         }
@@ -275,6 +300,7 @@ namespace SchoolShield
                 host.Controls.Add(s);
                 current = s;
                 foreach (KeyValuePair<string, SidebarButton> kv in buttons) kv.Value.Selected = kv.Key == id;
+                if (rail != null && !State.Windowed) rail.Visible = s.Id != "web" && ClientSize.Width >= Metrics.S(1150);
                 header.Title = s.Title;
                 suppressSearch = true;
                 search.ClearQuiet();
@@ -309,6 +335,7 @@ namespace SchoolShield
             header.ClockText = DateTime.Now.ToString("HH:mm");
             string bell = Bells.Status(Cfg, DateTime.Now);
             header.Subtitle = bell ?? Cfg.Subtitle;
+            if (railBell != null) railBell.Text = "Идёт урок: " + (bell ?? Cfg.Subtitle);
         }
 
         /// <summary>
@@ -381,6 +408,7 @@ namespace SchoolShield
 
             hook = new KeyboardHook();
             hook.Install();   // in preview it blocks nothing
+            hook.ZoomCallback = delegate (int dir) { try { BeginInvoke(new Action(delegate { OnZoomKey(dir); })); } catch { } };
 
             // The admin chord must be HELD: an accidental press can never open the terminal. Besides the configured chord two
             // built-in ones always work (Fn keys of some laptops hide F12), so an administrator cannot be locked out.
@@ -575,6 +603,24 @@ namespace SchoolShield
         }
 
         /// <summary>Zoom of the launcher interface only (75..150%), never of the system.</summary>
+        private void OnZoomKey(int dir)
+        {
+            WebSection web = current as WebSection;
+            if (web != null && web.HasBuiltInBrowser) { web.ZoomKey(dir); return; }
+            if (dir == 0) ResetZoom(); else ZoomBy(dir * 0.1);
+        }
+
+        public void ToggleMaximize()
+        {
+            if (State.Windowed || State.Preview)
+            {
+                WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
+                Ui.Toast(WindowState == FormWindowState.Maximized ? "Окно развёрнуто" : "Окно восстановлено");
+                return;
+            }
+            SetImmersive(!immersive);
+        }
+
         public void ZoomBy(double delta) { SetZoom(Metrics.UserZoom + (float)delta); }
         public void ResetZoom() { SetZoom(1f); }
         private void SetZoom(float z)

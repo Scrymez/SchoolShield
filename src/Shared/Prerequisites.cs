@@ -190,6 +190,7 @@ namespace SchoolShield
                     Downloader.DownloadFile(url, path, Percent(log));
                     if (!IsSignedByMicrosoft(path)) throw new InvalidDataException("подпись файла не принадлежит Microsoft");
                 }
+                log(what + ": файл установщика " + path + " (" + (bundledFile != null ? "из комплекта" : "скачан") + ", " + new System.IO.FileInfo(path).Length + " байт)");
                 log("Устанавливаю " + what + "…");
                 ProcessStartInfo psi = new ProcessStartInfo(path, args);
                 // A Microsoft installer needs administrator rights. Without elevation vc_redist exits with code 1 and the log blames nothing.
