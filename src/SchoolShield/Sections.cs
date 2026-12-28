@@ -44,6 +44,7 @@ namespace SchoolShield
     internal sealed class HomeSection : Section
     {
         private readonly FlowLayoutPanel root = new FlowLayoutPanel();
+        private FlowLayoutPanel quickFlow;
 
         public HomeSection(MainForm main) : base(main)
         {
@@ -65,8 +66,20 @@ namespace SchoolShield
 
         private int RowWidth { get { return Math.Max(300, root.ClientSize.Width - Metrics.U(34)); } }
 
+        private void LayoutQuick()
+        {
+            if (quickFlow == null) return;
+            int w = RowWidth;
+            int cols = w >= Metrics.U(700) ? 3 : 2;
+            int gap = Metrics.U(10);
+            int cw = Math.Max(Metrics.U(200), (w - gap * cols) / cols - 2);
+            foreach (Control c in quickFlow.Controls) c.Width = cw;
+            quickFlow.MaximumSize = new Size(w, 0);
+        }
+
         private void FitWidths()
         {
+            LayoutQuick();
             int w = RowWidth;
             root.SuspendLayout();
             foreach (Control c in root.Controls)
@@ -87,15 +100,21 @@ namespace SchoolShield
 
             root.Controls.Add(new HeroCard());
 
-            root.Controls.Add(UiKit.Heading("Быстрый доступ"));
-            TileGrid quick = NewGrid();
-            AddQuick(quick, "apps", "Программы", "\uE71D");
-            AddQuick(quick, "docs", "Документы", "\uE8A5");
-            AddQuick(quick, "media", "Фото, видео, музыка", "\uE714");
-            AddQuick(quick, "files", "Мои файлы", "\uE8B7");
-            AddQuick(quick, "usb", "Флешки", "\uE88E");
-            AddQuick(quick, "web", "Интернет", "\uE774");
-            root.Controls.Add(quick);
+            root.Controls.Add(UiKit.Heading("Быстрый запуск"));
+            quickFlow = UiKit.Flow();
+            quickFlow.WrapContents = true;
+            quickFlow.AutoSize = true;
+            quickFlow.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            quickFlow.Margin = new Padding(0);
+            quickFlow.BackColor = Theme.Background;
+            string docsNote = "Word, PDF, таблицы";
+            AddQuick(quickFlow, "apps", "Программы", Main.Apps.Count + " программ \u00b7 " + CategoryCount() + " разделов", "\uE71D");
+            AddQuick(quickFlow, "docs", "Документы", docsNote, "\uE8A5");
+            AddQuick(quickFlow, "web", "Интернет", "Браузеры и полезные сайты", "\uE774");
+            AddQuick(quickFlow, "files", "Мои файлы", "Документы, Рабочий стол, флешка", "\uE8B7");
+            AddQuick(quickFlow, "media", "Фото, видео, музыка", "Изображения, видео и музыка", "\uE714");
+            AddQuick(quickFlow, "usb", "Флешки", "Съёмные диски и учебные файлы", "\uE88E");
+            root.Controls.Add(quickFlow);
 
             root.Controls.Add(UiKit.Heading("Избранное"));
             TileGrid fav = NewGrid();
@@ -107,21 +126,53 @@ namespace SchoolShield
             if (fav.Controls.Count == 0) { fav.Dispose(); root.Controls.Add(UiKit.Hint("Нажмите правой кнопкой мыши на программе и выберите «В избранное».")); }
             else root.Controls.Add(fav);
 
-            List<AppEntry> recent = new List<AppEntry>();
-            foreach (string name in Main.User.RecentApps)
+            List<string> recentDocs = RecentDocs(4);
+            if (recentDocs.Count > 0)
             {
-                AppEntry e = Main.FindApp(name);
-                if (e != null) recent.Add(e);
-            }
-            if (recent.Count > 0)
-            {
-                root.Controls.Add(UiKit.Heading("Недавно открывали"));
-                TileGrid rec = NewGrid();
-                foreach (AppEntry e in recent) rec.Controls.Add(Main.MakeAppTile(e));
-                root.Controls.Add(rec);
+                root.Controls.Add(UiKit.Heading("Недавние документы"));
+                int k = 0;
+                foreach (string f in recentDocs)
+                {
+                    RecentDocRow row = new RecentDocRow(f);
+                    string captured = f;
+                    row.Activated += delegate { try { System.Diagnostics.Process.Start(captured); } catch { Ui.Toast("Не удалось открыть: " + System.IO.Path.GetFileName(captured)); } };
+                    row.PlayEnter(k++);
+                    root.Controls.Add(row);
+                }
             }
             FitWidths();
             root.ResumeLayout();
+        }
+
+        private int CategoryCount()
+        {
+            List<string> ids = new List<string>();
+            foreach (AppEntry e in Main.Apps) if (!ids.Contains(e.Category)) ids.Add(e.Category);
+            return ids.Count;
+        }
+
+        /// <summary>Последние изменённые учебные файлы в разрешённых папках (только чтение, ничего не меняет).</summary>
+        private List<string> RecentDocs(int max)
+        {
+            List<string> res = new List<string>();
+            try
+            {
+                foreach (FileRoot r in FileRoots.ResolveAll(Main.Cfg))
+                {
+                    if (string.IsNullOrEmpty(r.Path) || !System.IO.Directory.Exists(r.Path)) continue;
+                    try
+                    {
+                        foreach (string f in System.IO.Directory.GetFiles(r.Path)) if (FileFilter.Allowed(f, Main.Cfg) && !FileFilter.IsHidden(f)) res.Add(f);
+                        foreach (string d in System.IO.Directory.GetDirectories(r.Path))
+                            foreach (string f in System.IO.Directory.GetFiles(d)) if (FileFilter.Allowed(f, Main.Cfg) && !FileFilter.IsHidden(f)) res.Add(f);
+                    }
+                    catch { }
+                }
+                res.Sort(delegate (string a, string b) { try { return System.IO.File.GetLastWriteTimeUtc(b).CompareTo(System.IO.File.GetLastWriteTimeUtc(a)); } catch { return 0; } });
+            }
+            catch { }
+            if (res.Count > max) res.RemoveRange(max, res.Count - max);
+            return res;
         }
 
         private static TileGrid NewGrid()
@@ -138,11 +189,13 @@ namespace SchoolShield
             foreach (Control x in c.Controls) yield return x;
         }
 
-        private void AddQuick(FlowLayoutPanel flow, string section, string title, string glyph)
+        private void AddQuick(FlowLayoutPanel flow, string section, string title, string note, string glyph)
         {
             if (!Main.Cfg.SectionEnabled(section)) return;
-            TileControl t = new TileControl(title, glyph);
-            t.Activated += delegate { Main.ShowSection(section); };
+            QuickCard t = new QuickCard(title, note, glyph);
+            string id = section;
+            t.Activated += delegate { Main.ShowSection(id); };
+            t.PlayEnter(flow.Controls.Count);
             flow.Controls.Add(t);
         }
     }

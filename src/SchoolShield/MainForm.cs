@@ -409,6 +409,7 @@ namespace SchoolShield
             hook = new KeyboardHook();
             hook.Install();   // in preview it blocks nothing
             hook.ZoomCallback = delegate (int dir) { try { BeginInvoke(new Action(delegate { OnZoomKey(dir); })); } catch { } };
+            hook.WindowCallback = delegate (int a) { try { BeginInvoke(new Action(delegate { ToggleActiveWindow(); })); } catch { } };
 
             // The admin chord must be HELD: an accidental press can never open the terminal. Besides the configured chord two
             // built-in ones always work (Fn keys of some laptops hide F12), so an administrator cannot be locked out.
@@ -608,6 +609,29 @@ namespace SchoolShield
             WebSection web = current as WebSection;
             if (web != null && web.HasBuiltInBrowser) { web.ZoomKey(dir); return; }
             if (dir == 0) ResetZoom(); else ZoomBy(dir * 0.1);
+        }
+
+        /// <summary>F11: разворачивает и возвращает активное окно. Сторонние разрешённые окна (Word, Блокнот, Paint...) — обычным WinAPI; своё окно — как ToggleMaximize. Ничего не ослабляет и не даёт новых прав.</summary>
+        public void ToggleActiveWindow()
+        {
+            try
+            {
+                IntPtr fg = Native.GetForegroundWindow();
+                uint pid = 0;
+                if (fg != IntPtr.Zero) Native.GetWindowThreadProcessId(fg, out pid);
+                if (fg != IntPtr.Zero && pid != 0 && pid != (uint)Process.GetCurrentProcess().Id && Native.IsWindowVisible(fg) && Native.GetWindow(fg, Native.GW_OWNER) == IntPtr.Zero)
+                {
+                    string exe = "";
+                    try { using (Process p = Process.GetProcessById((int)pid)) exe = p.ProcessName.ToLowerInvariant(); } catch { }
+                    if (exe.Length > 0 && Array.IndexOf(Guard.Untouchable, exe) < 0)
+                    {
+                        if (Native.IsZoomed(fg)) Native.ShowWindow(fg, Native.SW_RESTORE); else Native.ShowWindow(fg, 3);
+                        return;
+                    }
+                }
+            }
+            catch { }
+            ToggleMaximize();
         }
 
         public void ToggleMaximize()

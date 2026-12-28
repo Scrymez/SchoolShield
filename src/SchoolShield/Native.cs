@@ -114,6 +114,9 @@ namespace SchoolShield
         public static extern bool IsWindow(IntPtr hWnd);
 
         [DllImport("user32.dll")]
+        public static extern bool IsZoomed(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
         public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
         [DllImport("user32.dll")]

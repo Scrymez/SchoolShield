@@ -47,7 +47,7 @@ namespace SchoolShield
             this.save = save;
             this.cfg = cfg;
 
-            Text = save ? "Сохранить файл" : "Открыть файл";
+            Text = save ? "Сохранить как" : "Открыть";
             Fx.FadeIn(this, 160);
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = false;
@@ -97,7 +97,7 @@ namespace SchoolShield
             Button newFolder = UiKit.Flat("Новая папка", delegate { NewFolder(); });
             newFolder.AutoSize = false;
             newFolder.SetBounds(cx + Metrics.S(98), Metrics.S(82), Metrics.S(140), Metrics.S(34));
-            newFolder.Visible = save;
+            newFolder.Visible = true;   // разрешённые папки можно создавать и в окне «Открыть»
             Controls.Add(newFolder);
             where.SetBounds(cx + (save ? Metrics.S(250) : Metrics.S(98)), Metrics.S(86), cw - Metrics.S(260), Metrics.S(28));
             where.ForeColor = Theme.Muted;

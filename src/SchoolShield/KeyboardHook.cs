@@ -45,6 +45,8 @@ namespace SchoolShield
 
         /// <summary>Ctrl+plus (+1), Ctrl+minus (-1), Ctrl+0 (0), Ctrl+wheel (same signs). Ничего не блокирует.</summary>
         public Action<int> ZoomCallback;
+        /// <summary>F11: развернуть/восстановить активное окно (стороннее разрешённое приложение или лаунчер).</summary>
+        public Action<int> WindowCallback;
         private delegate IntPtr MouseProc(int nCode, IntPtr wParam, IntPtr lParam);
         [StructLayout(LayoutKind.Sequential)] private struct MSLLHOOKSTRUCT { public int x, y; public uint mouseData, flags, time; public IntPtr extra; }
         [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookExW(int idHook, MouseProc lpfn, IntPtr hMod, uint dwThreadId);
@@ -109,6 +111,7 @@ namespace SchoolShield
                         else if (vk == 0xBD || vk == 0x6D) ZoomCallback(-1);
                         else if (vk == 0x30 || vk == 0x60) ZoomCallback(0);
                     }
+                    if (WindowCallback != null && wParam.ToInt32() == Native.WM_KEYDOWN && k.vkCode == 0x7A && !ctrl && !alt) WindowCallback(0);
                     if (ShouldBlock(k.vkCode, ctrl, alt)) return (IntPtr)1;
                 }
                 catch { /* never break the keyboard */ }

@@ -170,6 +170,13 @@ button.chip:hover { background: var(--card2); transform: translateY(-1px); }
 
 /* home tiles */
 .big-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+/* главная: основная часть и правая колонка состояния */
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.1rem; align-items: start; }
+.home-main { min-width: 0; }
+.home-rail { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.home-rail h2 { margin: .2rem 0 .4rem; font-size: 1rem; }
+.home-rail .chips { margin-bottom: .3rem; }
+@media (max-width: 1100px) { .home-grid { grid-template-columns: 1fr; } }
 .big-tile {
   display: flex; align-items: center; gap: 1.1rem; padding: 1.15rem 1.3rem;
   background: var(--card); border: 1.5px solid var(--line); border-radius: 1.4rem; text-align: left;
@@ -870,15 +877,18 @@ async function openPath(p) { const r = await api("/api/open", { path: p }); if (
 // ---------------------------------------------------------------- home
 async function renderHome(c) {
   const st = S.state;
+  const homeGrid = h("div", { class: "home-grid" });
+  const left = h("div", { class: "home-main" });
+  const right = h("div", { class: "home-rail" });
   const hour = new Date().getHours();
   const hello = hour < 5 ? "Доброй ночи" : hour < 12 ? "Доброе утро" : hour < 18 ? "Добрый день" : "Добрый вечер";
-  c.append(h("div", { class: "hero" }, h("div", { class: "big" }, hello + (st.user ? ", " + st.user : "") + "!"), h("div", { class: "what" }, "Что вы хотите сделать?")));
+  left.append(h("div", { class: "hero" }, h("div", { class: "big" }, hello + (st.user ? ", " + st.user : "") + "!"), h("div", { class: "what" }, "Что вы хотите сделать?")));
 
   const chipNet = h("span", { class: "chip" }, h("i", { class: "d" }), "Сеть: проверяю…");
   const chipUsb = h("span", { class: "chip" }, h("i", { class: "d" }), "Флешка: проверяю…");
   const chipVol = h("span", { class: "chip" }, h("i", { class: "d" }), "Звук");
   const chipFilter = h("button", { class: "chip", onclick: () => go("protect") }, h("i", { class: "d" }), "Защита 18+: проверяю…");
-  c.append(h("div", { class: "chips" }, chipNet, chipUsb, chipVol, chipFilter));
+  right.append(h("h2", {}, "Сейчас"), h("div", { class: "chips" }, chipNet, chipUsb, chipVol, chipFilter));
   const setChip = (el, text, cls) => { el.className = "chip" + (cls ? " " + cls : ""); el.lastChild.textContent = text; };
   const fill = async () => {
     try {
@@ -899,7 +909,7 @@ async function renderHome(c) {
   };
   fill(); startPoll(fill, 7000);
 
-  c.append(h("h2", {}, "Выберите, что нужно"));
+  left.append(h("h2", {}, "Выберите, что нужно"));
   const tiles = [
     ["Файлы и флешка", "Папки, документы, запись на флешку", "usb", () => go("files")],
     ["МЭШ", "Электронный журнал", "link", () => openUrl("https://myschool.05edu.ru/05/")],
@@ -911,14 +921,16 @@ async function renderHome(c) {
     ["Звук", "Громче, тише, колонки, наушники", "sound", () => go("settings")],
     ["Помощь", "Простые подсказки, как это делается", "help", () => go("help")]
   ];
-  c.append(h("div", { class: "big-grid" }, tiles.map(([t, s, i, fn], n) =>
+  left.append(h("div", { class: "big-grid" }, tiles.map(([t, s, i, fn], n) =>
     h("button", { class: "big-tile", style: "animation-delay:" + (n * 40) + "ms", onclick: fn }, h("span", { class: "ic", html: svg(i) }), h("span", {}, h("div", { class: "t" }, t), h("div", { class: "s" }, s))))));
 
   const favs = S.apps.filter((a) => S.prefs.favorites.includes(a.id));
-  if (favs.length) { c.append(h("h2", {}, "Избранное"), h("div", { class: "grid", style: "margin-bottom:1.6rem" }, favs.map(appTile))); }
+  if (favs.length) { right.append(h("h2", {}, "Избранное"), h("div", { class: "grid", style: "margin-bottom:.6rem" }, favs.map(appTile))); }
   const docs = await docsFor(["docs", "sheets", "slides", "pdf"]);
-  if (docs.length) { c.append(h("h2", {}, "Недавние документы"), h("div", { class: "list", style: "margin-bottom:1.6rem" }, docs.slice(0, 5).map(fileRow))); }
-  c.append(h("h2", {}, "Полезные сайты"), linkGrid());
+  if (docs.length) { right.append(h("h2", {}, "Недавние документы"), h("div", { class: "list", style: "margin-bottom:.6rem" }, docs.slice(0, 5).map(fileRow))); }
+  left.append(h("h2", {}, "Полезные сайты"), linkGrid());
+  homeGrid.append(left, right);
+  c.append(homeGrid);
 }
 
 function linkGrid() {
