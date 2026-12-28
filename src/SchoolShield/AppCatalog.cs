@@ -175,7 +175,8 @@ namespace SchoolShield
             @"(^|[^\p{L}])(chrome|firefox|opera|brave|vivaldi|browser|браузер)([^\p{L}]|$)|microsoft edge|internet explorer",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-        private static bool IsExternalBrowser(string name)
+        /// <summary>Is this installed program a web browser (Chrome, Edge, Firefox, Yandex...)? Public: the "Internet" section shows only real browsers.</summary>
+        public static bool IsExternalBrowser(string name)
         {
             return BrowserName.IsMatch(name);
         }

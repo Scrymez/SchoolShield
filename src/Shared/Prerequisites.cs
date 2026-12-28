@@ -192,8 +192,11 @@ namespace SchoolShield
                 }
                 log("Устанавливаю " + what + "…");
                 ProcessStartInfo psi = new ProcessStartInfo(path, args);
-                psi.UseShellExecute = false;
-                psi.CreateNoWindow = true;
+                // A Microsoft installer needs administrator rights. Without elevation vc_redist exits with code 1 and the log blames nothing.
+                bool elevated = false;
+                try { using (System.Security.Principal.WindowsIdentity id = System.Security.Principal.WindowsIdentity.GetCurrent()) elevated = new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); } catch { }
+                if (!elevated) { psi.UseShellExecute = true; psi.Verb = "runas"; psi.CreateNoWindow = false; log("  нужен запрос прав администратора Windows (UAC)"); }
+                else { psi.UseShellExecute = false; psi.CreateNoWindow = true; }
                 using (Process p = Process.Start(psi))
                 {
                     // The WebView2 bootstrapper downloads its runtime itself, which takes minutes on a slow school network: wait, but not for ever.
@@ -205,7 +208,11 @@ namespace SchoolShield
                     }
                     // 0 = ok, 3010 = ok but reboot recommended, 1638 = a newer version is already installed
                     bool ok = p.ExitCode == 0 || p.ExitCode == 3010 || p.ExitCode == 1638;
-                    log(what + ": код завершения " + p.ExitCode + (p.ExitCode == 3010 ? " (рекомендуется перезагрузка)" : "") + (ok ? "" : " — ошибка"));
+                    string hint = p.ExitCode == 1 ? " — установщик не запустился или было отказано в правах администратора (UAC)"
+                        : p.ExitCode == 5100 ? " — установленная версия новее требуемой"
+                        : p.ExitCode == 1602 ? " — установка отменена"
+                        : p.ExitCode == 1618 ? " — уже идёт другая установка, повторите позже" : "";
+                    log(what + ": код завершения " + p.ExitCode + (p.ExitCode == 3010 ? " (рекомендуется перезагрузка)" : "") + (ok ? "" : hint) + (ok ? "" : " — ошибка"));
                     return ok;
                 }
             }
@@ -224,8 +231,9 @@ namespace SchoolShield
             List<PrereqItem> items = Check(installDir);
             foreach (PrereqItem it in items)
                 log((it.Ok ? "[ok]  " : "[!]   ") + it.Name + ": " + it.Detail);
+            log("Система: " + (Environment.Is64BitOperatingSystem ? "64-битная" : "32-битная; Visual C++ x64 здесь не устанавливается"));
 
-            if (!VcRuntimeOk())
+            if (!VcRuntimeOk() && Environment.Is64BitOperatingSystem)
                 RunInstaller(VcRedistUrl, Bundled(installDir, VcRedistFile), VcRedistFile, "/install /quiet /norestart", log, "Visual C++ 2015–2022");
             if (!ModelOk())
             {

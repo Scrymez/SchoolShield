@@ -1268,9 +1268,10 @@ namespace SchoolShield
 
             root.Controls.Add(UiKit.Heading("Браузеры"));
             FlowLayoutPanel browsers = UiKit.Flow();
+            // Only browsers that are really installed and allowed by the current policy (the catalog is already filtered).
             foreach (AppEntry e in Main.Apps)
-                if (e.Category == "internet") browsers.Controls.Add(Main.MakeAppTile(e));
-            if (browsers.Controls.Count == 0) root.Controls.Add(UiKit.Hint("Браузер не найден. Попросите администратора установить его для всех пользователей."));
+                if (AppCatalog.IsExternalBrowser(e.Name)) browsers.Controls.Add(Main.MakeAppTile(e));
+            if (browsers.Controls.Count == 0) root.Controls.Add(UiKit.Hint("Установленных браузеров не найдено. Попросите администратора установить его для всех пользователей."));
             else root.Controls.Add(browsers);
 
             if (Main.Cfg.Links.Count > 0)

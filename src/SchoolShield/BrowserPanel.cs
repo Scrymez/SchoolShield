@@ -50,6 +50,10 @@ namespace SchoolShield
         private readonly MotionButton forward = new MotionButton(BtnKind.Secondary, "", null);
         private readonly MotionButton reload = new MotionButton(BtnKind.Secondary, "", null);
         private readonly MotionButton home = new MotionButton(BtnKind.Secondary, "", null);
+        private readonly MotionButton full = new MotionButton(BtnKind.Secondary, "", null);
+        private readonly MotionButton zOut = new MotionButton(BtnKind.Secondary, "", null);
+        private readonly MotionButton zReset = new MotionButton(BtnKind.Secondary, "", null);
+        private readonly MotionButton zIn = new MotionButton(BtnKind.Secondary, "", null);
         private readonly TextBox address = new TextBox();
         private readonly Label shield = new Label();
         private WebPolicy policy;
@@ -77,12 +81,16 @@ namespace SchoolShield
             Tool(forward, "", 52, "Вперёд", delegate { if (core != null && core.CanGoForward) core.GoForward(); });
             Tool(reload, "", 96, "Обновить", delegate { if (core != null) core.Reload(); });
             Tool(home, "", 140, "Домой", delegate { GoHome(); });
+            Tool(full, "⛶", 184, "Во весь экран", delegate { try { main.SetImmersive(!main.IsImmersive); } catch { } });
+            Tool(zOut, "−", 228, "Меньше", delegate { ZoomStep(-0.1); });
+            Tool(zReset, "100", 272, "Сбросить масштаб", delegate { ZoomReset(); });
+            Tool(zIn, "+", 316, "Больше", delegate { ZoomStep(0.1); });
 
             address.Font = Theme.UiFont(12);
             address.BackColor = Theme.Card;
             address.ForeColor = Theme.Text;
             address.BorderStyle = BorderStyle.FixedSingle;
-            address.SetBounds(188, 10, 400, 28);
+            address.SetBounds(364, 10, 400, 28);
             address.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             address.KeyDown += delegate (object s, KeyEventArgs e)
             {
@@ -172,6 +180,33 @@ namespace SchoolShield
             }
         }
 
+        /// <summary>Scale of the page inside the built-in browser only (50..200%).</summary>
+        public void ZoomStep(double delta)
+        {
+            try
+            {
+                double v = Math.Max(0.5, Math.Min(2.0, Math.Round(web.ZoomFactor + delta, 2)));
+                web.ZoomFactor = v;
+                Ui.Toast("Масштаб страницы: " + Math.Round(v * 100) + "%");
+            }
+            catch { }
+        }
+
+        public void ZoomReset() { try { web.ZoomFactor = 1.0; } catch { } }
+
+        private void ShowLoadError(CoreWebView2WebErrorStatus status)
+        {
+            try
+            {
+                string html = "<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><title>Страница не открылась</title></head>"
+                    + "<body style=\"font-family:Segoe UI,Arial;background:#e9eef6;color:#1b2230;padding:40px\">"
+                    + "<h2>Страница не открылась</h2><p>Проверьте подключение к интернету и нажмите «Обновить» сверху. Код: " + status + "</p></body></html>";
+                internalNav = true;
+                core.NavigateToString(html);
+            }
+            catch { }
+        }
+
         private void ShowFailure(string message)
         {
             Label l = new Label();
@@ -229,7 +264,18 @@ namespace SchoolShield
                 cachedPageHost = WebPolicy.HostOf(src);   // один раз на страницу, а не на каждый запрос
                 UpdateButtons();
             };
-            core.NavigationCompleted += delegate { internalNav = false; UpdateButtons(); CheckTitle(); };
+            core.NavigationCompleted += delegate (object s, CoreWebView2NavigationCompletedEventArgs e)
+            {
+                internalNav = false;
+                UpdateButtons();
+                if (!e.IsSuccess)
+                {
+                    Log.Write("web", "Ошибка загрузки: " + e.WebErrorStatus);
+                    if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) ShowLoadError(e.WebErrorStatus);
+                    return;
+                }
+                CheckTitle();
+            };
             core.ProcessFailed += OnProcessFailed;
 
             core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
@@ -261,7 +307,11 @@ namespace SchoolShield
             try
             {
                 Log.Write("web", "Сбой процесса WebView2: " + e.ProcessFailedKind);
-                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive) return;
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                {
+                    Ui.Toast("Страница не отвечает. Нажмите «Обновить» сверху или откройте другой сайт.");
+                    return;
+                }
                 if ((DateTime.UtcNow - lastReloadAt).TotalSeconds < 10)
                 {
                     ShowFailure("Страница перестала отвечать и не открывается заново. Нажмите «Обновить» сверху или откройте другой сайт.");

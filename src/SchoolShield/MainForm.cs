@@ -50,6 +50,8 @@ namespace SchoolShield
         private Native.RECT originalWorkArea;
         private bool workAreaChanged;
         private bool desktopMode;
+        private Button navToggle, navRestore;
+        private bool navHidden, immersive;
 
         public MainForm(Config cfg)
         {
@@ -59,13 +61,13 @@ namespace SchoolShield
             Ui.Sarcastic = cfg.SarcasticMessages;
             User = UserData.Load();
             // the teacher's centre starts light and large (easy to read); students start dark
-            Theme.Apply(User.Theme == "dark" || (User.Theme != "light" && !State.Windowed));
+            Theme.Apply(User.Theme == "dark");
             Metrics.TextBoost = BoostOf(State.Windowed ? (string.IsNullOrEmpty(User.TextSize) ? "large" : User.TextSize) : "normal");
 
             Text = "SchoolShield";
             ShowInTaskbar = false;
             DoubleBuffered = true;
-            KeyPreview = false;
+            KeyPreview = true;
 
             if (State.Windowed)
             {
@@ -179,11 +181,61 @@ namespace SchoolShield
 
             Controls.Add(content);
             Controls.Add(sidebar);
+
+            navToggle = MakeNavButton("‹");
+            navToggle.Location = new Point(Math.Max(0, sidebar.Width - navToggle.Width - 2), Metrics.S(140));
+            navToggle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            navToggle.MouseUp += delegate (object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) SetNavHidden(true); };
+            sidebar.Controls.Add(navToggle);
+            navToggle.BringToFront();
+            navRestore = MakeNavButton("›");
+            navRestore.Location = new Point(0, Metrics.S(140));
+            navRestore.Visible = false;
+            navRestore.MouseUp += delegate (object o, MouseEventArgs e) { if (e.Button == MouseButtons.Left) SetNavHidden(false); };
+            content.Controls.Add(navRestore);
+            navRestore.BringToFront();
+            navHidden = false; immersive = false;
             ResumeLayout();
 
             PlaceHeader();
             ShowSection(sections.ContainsKey(openSection) ? openSection : order[0]);
         }
+
+        private static Button MakeNavButton(string glyph)
+        {
+            Button b = new Button();
+            b.Text = glyph;
+            b.Font = Theme.UiFont(12f, FontStyle.Bold);
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderSize = 1;
+            b.FlatAppearance.BorderColor = Theme.Line;
+            b.BackColor = Theme.Card;
+            b.ForeColor = Theme.Muted;
+            b.TabStop = false;
+            b.Cursor = Cursors.Hand;
+            b.Size = new Size(Metrics.S(20), Metrics.S(56));
+            return b;
+        }
+
+        /// <summary>Collapsible side menu: the panel leaves the left edge and the content widens; the restore arrow stays visible.</summary>
+        public void SetNavHidden(bool hide)
+        {
+            if (sidebar == null || sidebar.IsDisposed) return;
+            navHidden = hide;
+            sidebar.Visible = !hide && !immersive;
+            if (navRestore != null) { navRestore.Visible = hide && !immersive; navRestore.Location = new Point(0, Math.Max(Metrics.S(60), content.Height / 2)); navRestore.BringToFront(); }
+        }
+
+        /// <summary>"Full screen" for an inner page (the built-in browser): hides the header and the side menu without touching system functions.</summary>
+        public void SetImmersive(bool on)
+        {
+            immersive = on;
+            if (header != null) header.Visible = !on;
+            if (sidebar != null) sidebar.Visible = !on && !navHidden;
+            if (navRestore != null) { navRestore.Visible = !on && navHidden; navRestore.BringToFront(); }
+        }
+
+        public bool IsImmersive { get { return immersive; } }
 
         private static IEnumerable<Control> ControlsOf(Control c)
         {
@@ -212,6 +264,7 @@ namespace SchoolShield
 
         public void ShowSection(string id)
         {
+            if (immersive) SetImmersive(false);
             Section s;
             if (!sections.TryGetValue(id, out s)) return;
             if (current == s) { s.OnShown(); return; }
@@ -512,6 +565,29 @@ namespace SchoolShield
             catch { }
         }
 
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.Control && (e.KeyCode == Keys.Oemplus || e.KeyCode == Keys.Add)) { e.Handled = true; e.SuppressKeyPress = true; ZoomBy(0.1); }
+            else if (e.Control && (e.KeyCode == Keys.OemMinus || e.KeyCode == Keys.Subtract)) { e.Handled = true; e.SuppressKeyPress = true; ZoomBy(-0.1); }
+            else if (e.Control && (e.KeyCode == Keys.D0 || e.KeyCode == Keys.NumPad0)) { e.Handled = true; e.SuppressKeyPress = true; ResetZoom(); }
+            else if (e.KeyCode == Keys.Escape && immersive) { e.Handled = true; SetImmersive(false); }
+            base.OnKeyDown(e);
+        }
+
+        /// <summary>Zoom of the launcher interface only (75..150%), never of the system.</summary>
+        public void ZoomBy(double delta) { SetZoom(Metrics.UserZoom + (float)delta); }
+        public void ResetZoom() { SetZoom(1f); }
+        private void SetZoom(float z)
+        {
+            float v = Math.Max(0.75f, Math.Min(1.5f, (float)Math.Round(z, 2)));
+            if (Math.Abs(v - Metrics.UserZoom) < 0.001f) return;
+            Metrics.UserZoom = v;
+            string id = current == null ? "home" : current.Id;
+            BuildUi(id);
+            ReloadCatalog();
+            Ui.Toast("Масштаб интерфейса: " + Math.Round(v * 100) + "%");
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (!State.ExitRequested && !State.Soft)
@@ -545,6 +621,12 @@ namespace SchoolShield
 
         protected override void WndProc(ref Message m)
         {
+            const int WM_MOUSEWHEEL = 0x020A;
+            if (m.Msg == WM_MOUSEWHEEL && (ModifierKeys & Keys.Control) == Keys.Control && !immersive)
+            {
+                int delta = (short)((long)m.WParam >> 16);
+                if (delta != 0) { ZoomBy(delta > 0 ? 0.1 : -0.1); m.Result = IntPtr.Zero; return; }
+            }
             if (m.Msg == Native.WM_SYSCOMMAND && !State.Soft && !State.AdminMode)
             {
                 int cmd = m.WParam.ToInt32() & 0xFFF0;

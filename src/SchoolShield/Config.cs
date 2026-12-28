@@ -297,7 +297,12 @@ namespace SchoolShield
             "сведения о системе", "steps recorder", "средство записи действий", "windows fax", "факс", "internet explorer",
             "recovery drive", "диск восстановления", "windows tools", "средства windows", "registry", "реестр", "powershell",
             "терминал", "командная строка", "command prompt", "task manager", "диспетчер задач", "control panel", "панель управления",
-            "settings", "параметры", "microsoft store", "магазин"
+            "settings", "параметры", "microsoft store", "магазин",
+            // system shell items and consoles that must not appear as "programs" for a student
+            "этот компьютер", "мой компьютер", "this pc", "my computer", "проводник", "file explorer", "explorer", "recycle bin", "корзина",
+            "библиотек", "libraries", "сеть", "network", "управление компьютером", "computer management", "services.msc", "службы",
+            "оснастк", "mmc", "device manager", "диспетчер устройств", "diskmgmt", "управление дисками", "programs and features",
+            "установка и удаление", "default programs", "программы по умолчанию", "windows media player legacy", "справка"
         };
 
         /// <summary>Extra processes the guard closes, on top of BlockedProcesses (help viewers open browsers; admin tools).</summary>

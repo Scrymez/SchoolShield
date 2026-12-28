@@ -123,7 +123,20 @@ namespace SchoolShield
                 else if (id == IdOk && ok == IntPtr.Zero && cls == "Button") ok = c;
                 return true;
             }, IntPtr.Zero);
-            if (name == IntPtr.Zero || types == IntPtr.Zero || ok == IntPtr.Zero) return null;
+            if (name == IntPtr.Zero) return null;
+            if (ok == IntPtr.Zero)
+            {
+                // some hosts do not keep the classic id 1: look at the caption of the button in the corner
+                EnumChildWindows(dlg, delegate (IntPtr c, IntPtr l)
+                {
+                    if (ok != IntPtr.Zero || Native.GetWindowClass(c) != "Button") return true;
+                    string t = GetText(c).Replace("&", "").ToLowerInvariant();
+                    if (t.Contains("сохран") || t.Contains("откр") || t.StartsWith("save") || t.StartsWith("open")) ok = c;
+                    return true;
+                }, IntPtr.Zero);
+            }
+            if (ok == IntPtr.Zero) return null;
+            bool noTypes = types == IntPtr.Zero;
 
             // the "File name" control is an Edit itself (classic dialog) or a ComboBox that contains one (new style)
             IntPtr edit = name;
@@ -145,8 +158,11 @@ namespace SchoolShield
             d.Pid = (int)Native.GetWindowPid(dlg);
             d.InitialName = GetText(edit);
             IntPtr r;
-            if (SendMessageTimeout(types, CB_GETCOUNT, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 1500, out r) == IntPtr.Zero) return null;
-            int count = Math.Max(0, Math.Min(200, r.ToInt32()));
+            int count = 0;
+            if (!noTypes)
+            {
+                if (SendMessageTimeout(types, CB_GETCOUNT, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 1500, out r) != IntPtr.Zero) count = Math.Max(0, Math.Min(200, r.ToInt32()));
+            }
             for (int i = 0; i < count; i++)
             {
                 IntPtr len;
@@ -155,9 +171,12 @@ namespace SchoolShield
                 SendMessageTimeout(types, CB_GETLBTEXT, (IntPtr)i, sb, SMTO_ABORTIFHUNG, 1500, out len);
                 d.TypeTexts.Add(sb.ToString());
             }
-            IntPtr cur;
-            SendMessageTimeout(types, CB_GETCURSEL, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 1500, out cur);
-            d.TypeIndex = Math.Max(0, cur.ToInt32());
+            if (!noTypes)
+            {
+                IntPtr cur;
+                SendMessageTimeout(types, CB_GETCURSEL, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 1500, out cur);
+                d.TypeIndex = Math.Max(0, cur.ToInt32());
+            }
             try { using (Process p = Process.GetProcessById(d.Pid)) d.App = p.ProcessName; } catch { }
             return d;
         }
@@ -246,7 +265,7 @@ namespace SchoolShield
         {
             if (r.Paths.Count == 0) return false;
             // the file type first: programs read it back (the format of "Save as" depends on it)
-            if (r.TypeIndex >= 0 && r.TypeIndex != d.TypeIndex && r.TypeIndex < d.TypeTexts.Count)
+            if (r.TypeIndex >= 0 && r.TypeIndex != d.TypeIndex && r.TypeIndex < d.TypeTexts.Count && d.Types != IntPtr.Zero)
             {
                 Send(d.Types, CB_SETCURSEL, (IntPtr)r.TypeIndex, IntPtr.Zero);
                 IntPtr wp = (IntPtr)((CbnSelChange << 16) | CtlFileType);

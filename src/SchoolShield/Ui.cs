@@ -19,6 +19,8 @@ namespace SchoolShield
         public static float UiScale = 1f;
         /// <summary>"Text size" of the teacher's centre: 1 = normal, 1.2 = large, 1.4 = very large. Everything in the launcher scales with it.</summary>
         public static float TextBoost = 1f;
+        /// <summary>Zoom of the launcher interface (Ctrl+plus / Ctrl+minus / Ctrl+0, Ctrl+wheel). Only this interface, never the system.</summary>
+        public static float UserZoom = 1f;
         public static int LogicalWidth = 1920;
         public static int LogicalHeight = 1080;
 
@@ -46,10 +48,10 @@ namespace SchoolShield
         public static int S(int px) { return (int)Math.Round(px * Dpi); }
 
         /// <summary>Pixels for DPI and for the size of the screen (the launcher).</summary>
-        public static int U(int px) { return (int)Math.Round(px * Dpi * UiScale * TextBoost); }
+        public static int U(int px) { return (int)Math.Round(px * Dpi * UiScale * TextBoost * UserZoom); }
 
         /// <summary>Font size in points for the launcher: a little smaller on small screens, a little bigger on large ones.</summary>
-        public static float Fz(float pt) { return pt * Math.Max(0.9f, Math.Min(1.15f, UiScale)) * TextBoost; }
+        public static float Fz(float pt) { return pt * Math.Max(0.9f, Math.Min(1.15f, UiScale)) * TextBoost * UserZoom; }
 
         public static int SidebarWidth { get { return Tiny ? U(86) : Compact ? U(228) : U(256); } }
         public static int DockHeight { get { return S(40); } }
@@ -78,43 +80,43 @@ namespace SchoolShield
             Dark = dark;
             if (dark)
             {
-                Background = Color.FromArgb(21, 17, 48);
-                Header = Color.FromArgb(21, 17, 48);
-                Sidebar = Color.FromArgb(14, 11, 34);
-                Card = Color.FromArgb(35, 29, 78);
-                CardHover = Color.FromArgb(52, 43, 112);
+                Background = Color.FromArgb(15, 20, 32);
+                Header = Color.FromArgb(15, 20, 32);
+                Sidebar = Color.FromArgb(18, 24, 38);
+                Card = Color.FromArgb(26, 33, 49);
+                CardHover = Color.FromArgb(38, 48, 70);
                 Plate = Color.FromArgb(22, 255, 255, 255);
-                Accent = Color.FromArgb(192, 132, 252);
-                Accent2 = Color.FromArgb(129, 140, 248);
-                BrandA = Color.FromArgb(147, 51, 234);
-                BrandB = Color.FromArgb(79, 70, 229);
+                Accent = Color.FromArgb(129, 140, 248);
+                Accent2 = Color.FromArgb(165, 180, 252);
+                BrandA = Color.FromArgb(99, 102, 241);
+                BrandB = Color.FromArgb(67, 56, 202);
                 OnAccent = Color.White;
                 Text = Color.FromArgb(243, 244, 246);
-                Muted = Color.FromArgb(176, 170, 214);
-                Line = Color.FromArgb(66, 57, 128);
-                Danger = Color.FromArgb(244, 63, 94);
-                Success = Color.FromArgb(52, 211, 153);
+                Muted = Color.FromArgb(166, 176, 196);
+                Line = Color.FromArgb(40, 50, 68);
+                Danger = Color.FromArgb(248, 113, 113);
+                Success = Color.FromArgb(74, 222, 128);
                 Warn = Color.FromArgb(251, 191, 36);
             }
             else
             {
-                Background = Color.FromArgb(249, 247, 255);
-                Header = Color.FromArgb(249, 247, 255);
-                Sidebar = Color.FromArgb(243, 237, 255);
+                Background = Color.FromArgb(233, 238, 246);
+                Header = Color.FromArgb(233, 238, 246);
+                Sidebar = Color.FromArgb(247, 249, 253);
                 Card = Color.White;
-                CardHover = Color.FromArgb(243, 232, 255);
+                CardHover = Color.FromArgb(238, 242, 251);
                 Plate = Color.FromArgb(18, 76, 29, 149);
-                Accent = Color.FromArgb(126, 34, 206);
+                Accent = Color.FromArgb(79, 70, 229);
                 Accent2 = Color.FromArgb(67, 56, 202);
-                BrandA = Color.FromArgb(126, 34, 206);
+                BrandA = Color.FromArgb(79, 70, 229);
                 BrandB = Color.FromArgb(67, 56, 202);
                 OnAccent = Color.White;
-                Text = Color.FromArgb(31, 41, 55);
-                Muted = Color.FromArgb(88, 96, 115);
-                Line = Color.FromArgb(222, 215, 240);
-                Danger = Color.FromArgb(190, 18, 60);
-                Success = Color.FromArgb(5, 150, 105);
-                Warn = Color.FromArgb(180, 83, 9);
+                Text = Color.FromArgb(27, 34, 48);
+                Muted = Color.FromArgb(90, 100, 120);
+                Line = Color.FromArgb(215, 221, 233);
+                Danger = Color.FromArgb(220, 38, 38);
+                Success = Color.FromArgb(22, 163, 74);
+                Warn = Color.FromArgb(217, 119, 6);
             }
         }
 
