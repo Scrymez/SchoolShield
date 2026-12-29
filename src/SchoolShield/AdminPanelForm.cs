@@ -1622,6 +1622,8 @@ namespace SchoolShield
             CheckBox ownDlg = Chk(p, "Свои окна «Открыть» и «Сохранить как» вместо стандартных (только нужные папки и учебные файлы)", 0, y, cfg.OwnFileDialogs); y += 28;
             CheckBox gesture = Chk(p, "Терминал админа открывается и по 7 быстрым нажатиям на часы", 0, y, cfg.AdminClickGesture); y += 28;
             CheckBox anim = Chk(p, "Плавные анимации (сами отключаются, если в Windows выключены эффекты, и в удалённом сеансе)", 0, y, cfg.Animations); y += 28;
+            CheckBox perfAuto = Chk(p, "Производительность: выбирать автоматически (на слабом ПК — лёгкий режим)", 0, y, string.IsNullOrEmpty(cfg.Performance) || cfg.Performance == "auto"); y += 28;
+            CheckBox perfLite = Chk(p, "Лёгкий режим: без теней, свечений и плавных анимаций (для слабого ПК; защита не меняется)", 0, y, cfg.Performance == "lite"); y += 28;
             CheckBox joke = Chk(p, "Шутливые сообщения, когда ученик делает запрещённое (выключите, чтобы показывались обычные фразы)", 0, y, cfg.SarcasticMessages); y += 28;
             CheckBox intro = Chk(p, "Заставка при запуске лаунчера", 0, y, cfg.Intro); y += 38;
             Btn(p, "Показать пример сообщения", 0, y, 300, false, delegate
@@ -1701,6 +1703,7 @@ namespace SchoolShield
                 cfg.OwnFileDialogs = ownDlg.Checked;
                 cfg.AdminClickGesture = gesture.Checked;
                 cfg.Animations = anim.Checked;
+                cfg.Performance = perfAuto.Checked ? "auto" : perfLite.Checked ? "lite" : "full";
                 cfg.SarcasticMessages = joke.Checked;
                 cfg.Intro = intro.Checked;
                 Motion.ConfigureFrom(cfg);

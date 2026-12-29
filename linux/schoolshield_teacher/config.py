@@ -99,7 +99,7 @@ def save(cfg):
 
 # ----------------------------------------------------------------------------- настройки пользователя
 
-PREF_DEFAULTS = {"theme": "light", "size": "large", "block_games": False, "favorites": [], "sections": ["home", "files", "docs", "media", "apps", "net", "settings", "help", "protect"]}
+PREF_DEFAULTS = {"theme": "light", "size": "large", "block_games": False, "performance": "auto", "favorites": [], "sections": ["home", "files", "docs", "media", "apps", "net", "settings", "help", "protect"]}
 
 def load_prefs():
     return _merge(PREF_DEFAULTS, _read_json(os.path.join(paths.user_config_dir(), "prefs.json")))
@@ -109,6 +109,7 @@ def save_prefs(prefs):
         "theme": "dark" if prefs.get("theme") == "dark" else "light",
         "size": prefs.get("size") if prefs.get("size") in ("normal", "large", "huge") else "large",
         "block_games": bool(prefs.get("block_games")),
+        "performance": prefs.get("performance") if prefs.get("performance") in ("auto", "lite", "full") else "auto",
         "favorites": [str(x) for x in prefs.get("favorites", [])][:200],
     })
     d = paths.user_config_dir()

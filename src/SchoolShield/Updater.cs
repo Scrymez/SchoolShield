@@ -19,6 +19,7 @@ namespace SchoolShield
         public string SetupName;
         public string SetupUrl;
         public string SigUrl;
+        public string HashUrl;
         public long Size;
     }
 
@@ -30,13 +31,36 @@ namespace SchoolShield
     {
         public static UpdateInfo Check()
         {
-            string json = Downloader.GetString("https://api.github.com/repos/" + Release.Repo + "/releases/latest");
-            Dictionary<string, object> d = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<Dictionary<string, object>>(json);
+            // Test channel: only when the administrator put the TEST_CHANNEL file into the data folder. The signature is checked the same way.
+            bool testChannel = File.Exists(Path.Combine(Release.DataDir, "TEST_CHANNEL"));
+            string url = testChannel
+                ? "https://api.github.com/repos/" + Release.Repo + "/releases?per_page=30"
+                : "https://api.github.com/repos/" + Release.Repo + "/releases/latest";
+            string json = Downloader.GetString(url);
+            Dictionary<string, object> d;
+            if (json.TrimStart().StartsWith("["))
+            {
+                ArrayList rels = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<ArrayList>(json);
+                d = null;
+                foreach (object r in rels)
+                {
+                    Dictionary<string, object> rd = r as Dictionary<string, object>;
+                    if (rd == null) continue;
+                    if (rd.ContainsKey("draft") && Convert.ToBoolean(rd["draft"])) continue;
+                    if (!rd.ContainsKey("prerelease") || !Convert.ToBoolean(rd["prerelease"])) continue;
+                    d = rd; break;
+                }
+                if (d == null) throw new InvalidDataException("Тестовый канал: тестовых релизов пока нет.");
+            }
+            else d = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<Dictionary<string, object>>(json);
             UpdateInfo info = new UpdateInfo();
             info.Tag = Convert.ToString(d["tag_name"]);
             info.Notes = d.ContainsKey("body") ? Convert.ToString(d["body"]) : "";
             Version v;
-            if (!Version.TryParse(info.Tag.TrimStart('v', 'V'), out v)) throw new InvalidDataException("Непонятный номер версии: " + info.Tag);
+            string verText = info.Tag.TrimStart('v', 'V');
+            int dash = verText.IndexOf('-');
+            if (dash > 0) verText = verText.Substring(0, dash);
+            if (!Version.TryParse(verText, out v)) throw new InvalidDataException("Непонятный номер версии: " + info.Tag);
             info.Version = v;
 
             Dictionary<string, string> assets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -61,6 +85,7 @@ namespace SchoolShield
                     info.SetupUrl = assets[name];
                     info.SigUrl = assets[name + ".sig"];
                     info.Size = sizes[name];
+                    info.HashUrl = assets.ContainsKey(name + ".sha256") ? assets[name + ".sha256"] : null;
                     break;
                 }
             }
@@ -89,6 +114,24 @@ namespace SchoolShield
                 try { File.Delete(setup); } catch { }
                 Log.Write("update", "ПОДПИСЬ НЕ СОВПАЛА: " + info.SetupName);
                 throw new InvalidDataException("Подпись обновления не совпала с ключом автора. Установка отменена.");
+            }
+            if (!string.IsNullOrEmpty(info.HashUrl))
+            {
+                try
+                {
+                    string hashText = (Downloader.GetString(info.HashUrl) ?? "").Trim();
+                    int cut = hashText.IndexOfAny(new char[] { ' ', (char)9, (char)13, (char)10 });
+                    string expected = (cut > 0 ? hashText.Substring(0, cut) : hashText).ToLowerInvariant();
+                    string actual = Downloader.Sha256Hex(setup).ToLowerInvariant();
+                    if (expected.Length == 64 && expected != actual)
+                    {
+                        try { File.Delete(setup); } catch { }
+                        Log.Write("update", "ХЕШ НЕ СОВПАЛ: " + info.SetupName);
+                        throw new InvalidDataException("Хеш файла обновления не совпал. Установка отменена.");
+                    }
+                }
+                catch (InvalidDataException) { throw; }
+                catch { }
             }
             Log.Write("update", "Скачано и проверено: " + info.SetupName);
             return setup;

@@ -189,6 +189,8 @@ namespace SchoolShield
         public bool Animations = true;
         // On a weak computer (two cores or fewer, under 3.5 GB of memory) animations stay off so that nothing ever lags; set true to force them.
         public bool AnimationsOnWeakPcs = false;
+        // Performance profile: "auto" (weak PC -> lite), "lite" (no shadows, glows, animations), "full". Only looks change.
+        public string Performance = "auto";
         public bool SarcasticMessages = true;
         public bool Intro = true;
 

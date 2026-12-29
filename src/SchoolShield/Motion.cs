@@ -57,6 +57,8 @@ namespace SchoolShield
     internal static class Motion
     {
         public static bool Enabled = true;
+        /// <summary>Lite profile: no shadows, no glows, no animations. Nothing about protection changes.</summary>
+        public static bool Lite = false;
 
         private static readonly List<IAnimated> active = new List<IAnimated>();
         private static readonly List<IAnimated> waiting = new List<IAnimated>();
@@ -88,7 +90,9 @@ namespace SchoolShield
         /// <summary>From the settings: animations are off on a weak computer unless the administrator insisted (AnimationsOnWeakPcs).</summary>
         public static void ConfigureFrom(Config cfg)
         {
-            Configure(cfg.Animations && (!WeakPc || cfg.AnimationsOnWeakPcs));
+            string perf = cfg == null || string.IsNullOrEmpty(cfg.Performance) ? "auto" : cfg.Performance;
+            Lite = perf == "lite" || (perf == "auto" && WeakPc);
+            Configure(cfg != null && cfg.Animations && !Lite && (!WeakPc || cfg.AnimationsOnWeakPcs));
         }
 
         /// <summary>Turns animations on or off. They are also off when Windows has "animation effects" disabled or in a remote session.</summary>
@@ -356,6 +360,7 @@ namespace SchoolShield
         /// <summary>Soft shadow: a few rounded rectangles that grow and fade. Cheap enough to repaint every frame for one card.</summary>
         public static void Shadow(Graphics g, RectangleF r, float radius, int spread, int maxAlpha, Color color)
         {
+            if (Motion.Lite) return;
             for (int i = spread; i >= 1; i--)
             {
                 double k = 1.0 - (i - 1) / (double)spread;
@@ -370,7 +375,7 @@ namespace SchoolShield
         /// <summary>Soft round glow (a radial gradient that fades to nothing).</summary>
         public static void Glow(Graphics g, PointF center, float radius, Color color, int alpha)
         {
-            if (radius < 2 || alpha <= 0) return;
+            if (Motion.Lite || radius < 2 || alpha <= 0) return;
             using (GraphicsPath path = new GraphicsPath())
             {
                 path.AddEllipse(center.X - radius, center.Y - radius, radius * 2, radius * 2);

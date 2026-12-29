@@ -201,7 +201,23 @@ namespace SchoolShield
         }
 
         /// <summary>Loads the icon for one entry. Returns null if the shell cannot provide one.</summary>
+        private static readonly Dictionary<string, Bitmap> iconCache = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+
         public static Bitmap LoadIcon(AppEntry e, int size)
+        {
+            string key = (e.ShellId ?? e.Path ?? "") + "|" + size;
+            Bitmap cached;
+            if (iconCache.TryGetValue(key, out cached)) return cached;
+            Bitmap loaded = LoadIconUncached(e, size);
+            if (loaded != null)
+            {
+                if (iconCache.Count > 400) iconCache.Clear();
+                iconCache[key] = loaded;
+            }
+            return loaded;
+        }
+
+        private static Bitmap LoadIconUncached(AppEntry e, int size)
         {
             try
             {

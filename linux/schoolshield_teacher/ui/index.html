@@ -777,7 +777,9 @@ function detectLite() {
     const cores = navigator.hardwareConcurrency || 4;
     const mem = navigator.deviceMemory || 4;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.documentElement.classList.toggle("lite", reduced || cores <= 2 || mem <= 2);
+    const perf = (typeof S !== "undefined" && S && S.prefs && S.prefs.performance) || "auto";
+    const weak = cores <= 2 || mem <= 2;
+    document.documentElement.classList.toggle("lite", reduced || perf === "lite" || (perf === "auto" && weak));
   } catch (e) { }
 }
 
@@ -1476,6 +1478,10 @@ async function renderSettings(c) {
   const setGames = (v) => { S.prefs.block_games = v; savePrefs(); toast(v ? "Игры запрещены: игровые окна и программы будут закрываться." : "Игры снова разрешены.", 5000); render(); };
   gm.append(gamesNow, h("div", { class: "row" }, btn("protect", "Запретить игры", () => setGames(true), !!S.prefs.block_games), btn("desktop", "Разрешить игры", () => setGames(false), !S.prefs.block_games)));
   // look
+  const pf = section("system", "Производительность", "Лёгкий режим отключает только тени, размытие и плавные анимации. Защита 18+ и фильтры работают всегда.");
+  const setPerf = (v) => { S.prefs.performance = v; savePrefs(); detectLite(); render(); };
+  pf.append(h("div", { class: "row" }, [["auto", "Авто"], ["lite", "Лёгкий"], ["full", "Полный"]].map(([id, name]) => btn("system", name, () => setPerf(id), (S.prefs.performance || "auto") === id))));
+  // look
   const lk = section("sun", "Оформление");
   lk.append(h("div", { class: "row" }, btn("sun", "Светлая тема", () => setTheme("light"), S.prefs.theme !== "dark"), btn("desktop", "Тёмная тема", () => setTheme("dark"), S.prefs.theme === "dark")));
   lk.append(brandCard());
@@ -1595,7 +1601,8 @@ async function boot() {
   buildNav();
   applyNav();
   S.state = await api("/api/state");
-  S.prefs = Object.assign({ theme: "light", size: "large", favorites: [] }, S.state.prefs);
+  S.prefs = Object.assign({ theme: "light", size: "large", performance: "auto", favorites: [] }, S.state.prefs);
+  detectLite();
   $("#foot").textContent = "v" + S.state.version + " · " + S.state.author;
   applyBrand();
   applyLook();

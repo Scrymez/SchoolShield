@@ -520,6 +520,7 @@ namespace SchoolShield
                 Cfg.OwnFileDialogs = fresh.OwnFileDialogs;
                 Cfg.Animations = fresh.Animations;
                 Cfg.AnimationsOnWeakPcs = fresh.AnimationsOnWeakPcs;
+                Cfg.Performance = fresh.Performance;
                 Cfg.SarcasticMessages = fresh.SarcasticMessages;
                 Motion.ConfigureFrom(Cfg);
                 Ui.Sarcastic = Cfg.SarcasticMessages;
