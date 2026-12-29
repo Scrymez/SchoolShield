@@ -829,11 +829,16 @@ namespace SchoolShield
             float radius = Metrics.U(14);
             if (sc > 0.01 || h > 0.01)
             {
+                // the selected item sits on a soft glass pill with a shadow and a thin accent rim, as in the approved preview
+                if (sc > 0.01) Fx.Shadow(g, new RectangleF(r.X, r.Y + Metrics.U(1), r.Width, r.Height), radius, Metrics.U(8), (int)(28 * sc), Theme.Accent);
                 using (GraphicsPath p = Fx.Round(r, radius))
                 {
                     using (SolidBrush b = new SolidBrush(Fx.Alpha(Theme.CardHover, h * (1 - sc * 0.6) * 0.55))) g.FillPath(b, p);
                     if (sc > 0.01)
-                        using (LinearGradientBrush b = Fx.Gradient(r, Fx.Alpha(Theme.Accent, 0.20 * sc), Fx.Alpha(Theme.Accent2, 0.10 * sc), 0f)) g.FillPath(b, p);
+                    {
+                        using (LinearGradientBrush b = Fx.Gradient(r, Fx.Alpha(Theme.Accent, 0.16 * sc), Fx.Alpha(Theme.Accent2, 0.08 * sc), 0f)) g.FillPath(b, p);
+                        using (Pen pen = new Pen(Fx.Alpha(Theme.Accent, 0.22 * sc), 1.2f)) g.DrawPath(pen, p);
+                    }
                 }
             }
             // the bar on the left grows from the middle
@@ -844,7 +849,7 @@ namespace SchoolShield
                     Fx.FillRound(g, b, new RectangleF(-Metrics.U(3), (Height - bh) / 2, Metrics.U(8), Math.Max(2, bh)), Metrics.U(4));
             }
 
-            Color ink = Fx.Blend(Theme.Muted, Theme.Text, Math.Max(h * 0.7, sc));
+            Color ink = sc > 0.01 ? Fx.Blend(Fx.Blend(Theme.Muted, Theme.Text, h * 0.7), Theme.Accent, Math.Min(0.85, sc)) : Fx.Blend(Theme.Muted, Theme.Text, h * 0.7);
             Color glyphInk = Fx.Blend(Fx.Blend(Theme.Muted, Theme.Text, h * 0.6), Theme.Accent, sc);
             bool tiny = Metrics.Tiny && !ForceLabels;
             float iconPt = Metrics.Fz(tiny ? 17 : 15);

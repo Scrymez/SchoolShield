@@ -55,9 +55,10 @@ namespace SchoolShield
             g.Clear(Parent != null ? Parent.BackColor : Theme.Background);
             double h = Math.Max(0, Math.Min(1, hover.Value));
             double en = Math.Max(0, Math.Min(1, enter));
-            float dy = (float)((1 - en) * Metrics.U(10));
+            float dy = (float)((1 - en) * Metrics.U(10) - h * Metrics.U(1));
             RectangleF r = new RectangleF(1, 1 + dy, Width - 3, Height - 3);
             float rad = Metrics.U(18);
+            if (h > 0.01) Fx.Shadow(g, new RectangleF(r.X, r.Y + Metrics.U(2), r.Width, r.Height), rad, Metrics.U(12), (int)(36 * h), Theme.Accent);
             using (GraphicsPath p = Fx.Round(r, rad))
             {
                 using (SolidBrush b = new SolidBrush(Fx.Blend(Theme.Card, Theme.CardHover, h))) g.FillPath(b, p);

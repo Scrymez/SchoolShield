@@ -86,9 +86,12 @@ button { cursor: pointer; }
 
 /* оболочка: боковое меню можно скрыть */
 .app { --navw: 15.5rem; display: grid; grid-template-columns: var(--navw) 1fr; height: 100vh; transition: grid-template-columns .18s ease; }
-.app.nav-hidden { --navw: 0; }
-.app.nav-hidden .side { padding: 0; border-right: 0; overflow: hidden; }
-.app.nav-hidden .brand, .app.nav-hidden #nav, .app.nav-hidden .foot { opacity: 0; pointer-events: none; }
+.app.nav-hidden { --navw: 4.6rem; }
+.app.nav-hidden .side { padding: 1rem .45rem; overflow: hidden; }
+.app.nav-hidden .brand { justify-content: center; padding: .3rem 0 1.1rem; }
+.app.nav-hidden .brand .name, .app.nav-hidden #nav .lbl, .app.nav-hidden .foot, .app.nav-hidden .nav .dot { display: none; }
+.app.nav-hidden .nav { justify-content: center; padding: .8rem 0; }
+.app.nav-hidden .nav:hover { transform: none; }
 @media (max-width: 1000px) { .app { --navw: 4.6rem; } .nav .lbl, .brand .name, .side .foot { display: none; } .nav { justify-content: center; padding: .8rem 0; } .nav .dot { display: none; } .bell { display: none; } }
 
 /* sidebar */
@@ -105,7 +108,7 @@ button { cursor: pointer; }
 .nav { position: relative; display: flex; align-items: center; gap: .8rem; width: 100%; padding: .75rem .8rem; border: 0; background: transparent; border-radius: .9rem; text-align: left; font-size: 1rem; font-weight: 500; transition: background .18s, transform .18s; }
 .nav svg { width: 1.35rem; height: 1.35rem; flex: none; opacity: .8; }
 .nav:hover { background: var(--card2); transform: translateX(.15rem); }
-.nav.active { background: var(--grad); color: #fff; font-weight: 700; box-shadow: var(--shadow-sm); }
+.nav.active { background: var(--grad); color: #fff; font-weight: 700; box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.35); }
 .nav.active svg { opacity: 1; }
 .nav .dot { margin-left: auto; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ok); }
 .nav .dot.off { background: var(--warn); }
@@ -184,7 +187,7 @@ button.chip:hover { background: var(--card2); transform: translateY(-1px); }
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   transition: transform .18s, box-shadow .18s, border-color .18s; animation: rise .45s both;
 }
-.big-tile:hover { transform: translateY(-.25rem); border-color: var(--accent); box-shadow: var(--shadow); }
+.big-tile:hover { transform: translateY(-.25rem); border-color: var(--accent); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.6); }
 .big-tile:active { transform: scale(.98); }
 .big-tile .ic { width: 4rem; height: 4rem; flex: none; border-radius: 50%; background: var(--grad); display: grid; place-items: center; color: #fff; }
 .big-tile .ic svg { width: 1.9rem; height: 1.9rem; }
@@ -1597,7 +1600,7 @@ async function boot() {
   applyBrand();
   applyLook();
   watchTips();
-  const nb = $("#navBtn"); if (nb) { nb.innerHTML = svg("menu"); nb.onclick = () => { S.navHidden = !S.navHidden; applyNav(); }; }
+  const nb = $("#navBtn"); if (nb) { nb.innerHTML = svg("menu"); nb.title = "Свернуть или развернуть меню"; nb.setAttribute("aria-expanded", "true"); nb.onclick = () => { S.navHidden = !S.navHidden; applyNav(); nb.setAttribute("aria-expanded", S.navHidden ? "false" : "true"); }; }
   $("#sizeBtn").addEventListener("click", () => { setSize(S.prefs.size === "normal" ? "large" : S.prefs.size === "large" ? "huge" : "normal"); });
   $("#q").addEventListener("input", (e) => {
     S.query = e.target.value;
