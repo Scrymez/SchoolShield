@@ -96,6 +96,7 @@ namespace SchoolShield
         private readonly FlowLayoutPanel right = new FlowLayoutPanel();
         private readonly Label admin = new Label();
         private readonly MotionButton lang = new MotionButton(BtnKind.Secondary, "", null);
+        private readonly MotionButton expand = new MotionButton(BtnKind.Secondary, "", null);
         private readonly MotionButton volume = new MotionButton(BtnKind.Secondary, "", null);
         private readonly Label battery = new Label();
         private readonly MotionButton wifi = new MotionButton(BtnKind.Secondary, "", null);
@@ -174,6 +175,10 @@ namespace SchoolShield
             admin.Margin = new Padding(0, Metrics.S(5), Metrics.S(6), Metrics.S(5));
             admin.Visible = false;
 
+            Style(expand, "\u26F6", Metrics.S(42), h);
+            expand.Font = Theme.IconFont(12);
+            expand.Click += delegate { main.ToggleActiveWindow(); };
+            right.Controls.Add(expand);
             right.Controls.Add(admin);
             right.Controls.Add(lang);
             right.Controls.Add(volume);
@@ -187,6 +192,7 @@ namespace SchoolShield
             Controls.Add(home);
 
             ApplyTheme();
+            tip.SetToolTip(expand, "Развернуть или восстановить активное окно (F11)");
             tip.SetToolTip(lang, "Раскладка клавиатуры");
             tip.SetToolTip(volume, "Громкость (правая кнопка — выключить звук)");
             tip.SetToolTip(wifi, "Сеть Wi-Fi");

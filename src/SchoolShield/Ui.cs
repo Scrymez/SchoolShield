@@ -189,6 +189,18 @@ namespace SchoolShield
             return f;
         }
 
+        /// <summary>Карточка с рамкой темы (как панели в согласованном макете).</summary>
+        public static Panel Card()
+        {
+            Panel p = new Panel();
+            p.BackColor = Theme.Card;
+            p.Paint += delegate (object s, PaintEventArgs e)
+            {
+                using (Pen pen = new Pen(Theme.Line, 1.2f)) e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
+            };
+            return p;
+        }
+
         public static ListView List(bool tile)
         {
             ListView lv = new ListView();
