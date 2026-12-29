@@ -168,7 +168,6 @@ namespace SchoolShield
 
         public async void EnsureStarted()
         {
-            if (tabs.Count > 0) return;
             if (policy == null)
             {
                 policy = WebPolicy.Load(cfg);
@@ -191,8 +190,8 @@ namespace SchoolShield
                 ShowFailure(ex.Message);
                 return;
             }
-            Tab t = NewTab(null);
-            await StartTab(t);
+            if (tabs.Count == 0) { NewTab(null); }
+            else { foreach (Tab x in tabs) { if (x.Core == null && !x.Started) { await StartTab(x); } } }
         }
 
         private Tab NewTab(string url)
@@ -224,7 +223,8 @@ namespace SchoolShield
             tabs.Add(t);
             SwitchTab(t);
             UpdateTabs();
-            if (tabs.Count == 1) { StartTab(t); }
+            // каждая новая вкладка получает свою стартовую страницу; среда создаётся один раз в EnsureStarted
+            if (env != null) { var ig = StartTab(t); } else EnsureStarted();
             return t;
         }
 
@@ -284,12 +284,13 @@ namespace SchoolShield
         private void CloseTab(Tab t)
         {
             if (t == null || tabs.Count <= 1) { if (tabs.Count == 1 && t != null) { GoHomeFor(t); } return; }
+            int idx = tabs.IndexOf(t);
             tabs.Remove(t);
             try { t.Web.Dispose(); } catch { }
             try { if (t.Btn != null) { tabsBar.Controls.Remove(t.Btn); t.Btn.Dispose(); } } catch { }
             int i = 0;
             foreach (Tab x in tabs) { if (x.Btn != null) x.Btn.Left = 48 + i * 196; i++; }
-            if (active == t) SwitchTab(tabs[Math.Max(0, Math.Min(i - 1, 0))]);
+            if (active == t) SwitchTab(tabs[Math.Max(0, Math.Min(idx, tabs.Count - 1))]);
             UpdateTabs();
         }
 

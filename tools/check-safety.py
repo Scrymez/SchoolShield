@@ -47,5 +47,11 @@ need(brow.count("policy.Check(") >= 4, "Встроенный браузер: п�
 need("if (!e.IsUserInitiated) return;" in brow, "Всплывающие окна без действия пользователя не открываются")
 need("e.Cancel = true;" in brow and "Ui.Violation(ViolationKind.Download" in brow, "Скачивания блокируются с сообщением")
 
+# вкладки WebView2 (2.14.1)
+need("if (tabs.Count == 1) { StartTab(t); }" not in brow, "Вкладки: StartTab не только для первой вкладки")
+need("else EnsureStarted();" in brow, "Вкладки: новая вкладка запускает среду при необходимости")
+need(brow.count("Configure(t)") >= 1 and "policy.Check(" in brow, "Вкладки: у каждой вкладки своя политика")
+need("SwitchTab(tabs[Math.Max(0, Math.Min(idx, tabs.Count - 1))])" in brow, "Вкладки: закрытие переключает на соседнюю")
+
 print("\nИтого:", "OK" if fails == 0 else str(fails) + " FAIL")
 sys.exit(1 if fails else 0)
