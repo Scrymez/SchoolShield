@@ -422,7 +422,7 @@ namespace SchoolShield
             {
                 // icon, a gap, then the text; the pair is centred as a whole
                 Font gf = Fx.Icons(Font.Size * 1.15f);
-                float gw = g.MeasureString(Glyph, gf).Width;
+                float gw = Glyphs.Is(Glyph) ? Font.Size * Metrics.Dpi * 1.35f : g.MeasureString(Glyph, gf).Width;
                 float tw = g.MeasureString(Text ?? "", Font, 100000, StringFormat.GenericTypographic).Width;
                 float total = gw + Metrics.S(8) + tw;
                 float x = HAlign == StringAlignment.Near ? box.X : box.X + Math.Max(0, (box.Width - total) / 2);
@@ -676,6 +676,11 @@ namespace SchoolShield
                 if (en > 0.99) g.DrawImage(Entry.Icon, iconRect);
                 else using (ImageAttributes ia = FadeAttributes(en))
                     g.DrawImage(Entry.Icon, Rectangle.Round(iconRect), 0, 0, Entry.Icon.Width, Entry.Icon.Height, GraphicsUnit.Pixel, ia);
+            }
+            else if (Glyph != null && Glyphs.Is(Glyph))
+            {
+                using (LinearGradientBrush bg = Fx.Gradient(iconRect, Fx.Alpha(Theme.Accent, en), Fx.Alpha(Theme.Accent2, en), 90f))
+                    Glyphs.Draw(g, Glyph, RectangleF.Inflate(iconRect, -iconRect.Width * 0.08f, -iconRect.Width * 0.08f), Fx.Alpha(Theme.Accent, en));
             }
             else if (Glyph != null)
             {
@@ -1191,6 +1196,8 @@ namespace SchoolShield
 
         public readonly SearchBox Search;
         public event EventHandler ClockClicked;
+        /// <summary>false when the top dock already shows the clock: no double clock in the header.</summary>
+        public bool ShowClock = true;
 
         public HeaderBar(SearchBox search)
         {
@@ -1235,7 +1242,7 @@ namespace SchoolShield
             int pad = Metrics.PagePad;
             Size cs = TextRenderer.MeasureText(string.IsNullOrEmpty(clock) ? "00:00" : clock, Fx.Ui(Metrics.Fz(Metrics.Compact ? 17 : 20), FontStyle.Bold));
             int cw = cs.Width + Metrics.U(34), ch = Metrics.U(44);
-            clockRect = new Rectangle(Width - pad - cw, Metrics.U(18), cw, ch);
+            clockRect = ShowClock ? new Rectangle(Width - pad - cw, Metrics.U(18), cw, ch) : Rectangle.Empty;
             if (Metrics.Tiny)
                 Search.SetBounds(pad, Metrics.U(80), Width - 2 * pad, Metrics.U(44));
             else
@@ -1287,7 +1294,8 @@ namespace SchoolShield
                 Fx.Text(g, subtitle, Fx.Ui(Metrics.Fz(10f)), Theme.Muted, new RectangleF(titleX + 2, titleY + Metrics.U(42), tw, Metrics.U(24)),
                     StringAlignment.Near, StringAlignment.Near, true);
 
-            // clock pill
+            // clock pill (only when the top dock is not shown)
+            if (!ShowClock) { using (LinearGradientBrush b = Fx.Gradient(new RectangleF(0, Height - 2, Width, 2), Fx.Alpha(Theme.Accent, 0.55), Fx.Alpha(Theme.Accent2, 0.0), 0f)) g.FillRectangle(b, 0, Height - 2, Width, 2); return; }
             RectangleF cr = clockRect;
             using (GraphicsPath cp = Fx.Round(cr, cr.Height / 2f))
             {

@@ -26,7 +26,7 @@ namespace SchoolShield
 
             mute.FlatStyle = FlatStyle.Flat;
             mute.FlatAppearance.BorderSize = 0;
-            mute.Font = Theme.IconFont(15);
+            mute.Font = Theme.UiFont(12f, FontStyle.Bold);
             mute.ForeColor = Theme.Text;
             mute.BackColor = Theme.Card;
             mute.Cursor = Cursors.Hand;
@@ -119,7 +119,8 @@ namespace SchoolShield
             Bounds = new Rectangle(s.X, s.Y, s.Width, BarHeight);
             Padding = new Padding(0, 0, 0, Metrics.S(2));
 
-            home.Text = "   " + (Metrics.Tiny ? "" : "Меню");
+            home.Glyph = "\uE80F";
+            home.Text = Metrics.Tiny ? "" : "Меню";
             home.AutoSize = false;
             home.Margin = new Padding(0);
             home.Dock = DockStyle.Left;
@@ -141,7 +142,7 @@ namespace SchoolShield
             Style(lang, "RU", Metrics.S(46), h);
             lang.Click += delegate { InputLang.Toggle(); };
             Style(volume, "", Metrics.S(42), h);
-            volume.Font = Theme.IconFont(12);
+            volume.Font = Theme.UiFont(11f, FontStyle.Bold);
             volume.MouseUp += delegate (object o, MouseEventArgs e)
             {
                 if (e.Button == MouseButtons.Right) { AudioControl.Muted = !AudioControl.Muted; Tick(); return; }
@@ -151,7 +152,7 @@ namespace SchoolShield
                 flyout.ShowNear(volume);
             };
             Style(wifi, "", Metrics.S(42), h);
-            wifi.Font = Theme.IconFont(12);
+            wifi.Font = Theme.UiFont(11f, FontStyle.Bold);
             wifi.Click += delegate { main.ShowSection("system"); };
 
             battery.AutoSize = false;
@@ -175,8 +176,8 @@ namespace SchoolShield
             admin.Margin = new Padding(0, Metrics.S(5), Metrics.S(6), Metrics.S(5));
             admin.Visible = false;
 
-            Style(expand, "\u26F6", Metrics.S(42), h);
-            expand.Font = Theme.IconFont(12);
+            Style(expand, "\uE740", Metrics.S(42), h);
+            expand.Font = Theme.UiFont(11f, FontStyle.Bold);
             expand.Click += delegate { main.ToggleActiveWindow(); };
             right.Controls.Add(expand);
             right.Controls.Add(admin);

@@ -403,8 +403,21 @@ namespace SchoolShield
             return a > b ? a : b;     // apps.stamp is touched after the administrator installs a program from the catalog
         }
 
+        // Exact names of Windows management tools and shell consoles that must never appear as "programs" (they are not apps a student may run).
+        public static readonly string[] BuiltInHiddenExact = new string[] {
+            "computer", "this pc", "run", "выполнить", "administrative tools", "администрирование", "windows administrative tools",
+            "dfrgui", "defragment and optimize drives", "optimize drives", "magnify", "экранная лупа", "math input panel", "панель ввода математических формул",
+            "narrator", "экранный диктор", "on-screen keyboard", "экранная клавиатура", "recoverydrive", "recovery drive", "speech", "распознавание речи",
+            "windows media", "pc health check", "system configuration", "msconfig", "registry editor", "regedit", "quick assist", "windows powershell ise",
+            "event viewer", "просмотр событий", "performance monitor", "resource monitor", "services", "службы", "task manager", "диспетчер задач"
+        };
+
         public static bool IsBuiltInHidden(string name)
         {
+            if (string.IsNullOrEmpty(name)) return false;
+            string trimmed = name.Trim();
+            foreach (string e in BuiltInHiddenExact)
+                if (string.Equals(trimmed, e, StringComparison.OrdinalIgnoreCase)) return true;
             foreach (string h in BuiltInHidden)
                 if (name.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0) return true;
             return false;

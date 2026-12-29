@@ -1622,8 +1622,22 @@ namespace SchoolShield
             CheckBox ownDlg = Chk(p, "Свои окна «Открыть» и «Сохранить как» вместо стандартных (только нужные папки и учебные файлы)", 0, y, cfg.OwnFileDialogs); y += 28;
             CheckBox gesture = Chk(p, "Терминал админа открывается и по 7 быстрым нажатиям на часы", 0, y, cfg.AdminClickGesture); y += 28;
             CheckBox anim = Chk(p, "Плавные анимации (сами отключаются, если в Windows выключены эффекты, и в удалённом сеансе)", 0, y, cfg.Animations); y += 28;
-            CheckBox perfAuto = Chk(p, "Производительность: выбирать автоматически (на слабом ПК — лёгкий режим)", 0, y, string.IsNullOrEmpty(cfg.Performance) || cfg.Performance == "auto"); y += 28;
-            CheckBox perfLite = Chk(p, "Лёгкий режим: без теней, свечений и плавных анимаций (для слабого ПК; защита не меняется)", 0, y, cfg.Performance == "lite"); y += 28;
+            Lbl(p, "Производительность", 0, y, 300, true); y += 26;
+            CheckBox perfAuto = Chk(p, "Авто — на слабом ПК сам включает лёгкий режим", 0, y, string.IsNullOrEmpty(cfg.Performance) || cfg.Performance == "auto"); y += 28;
+            CheckBox perfLite = Chk(p, "Лёгкий — без теней, свечений и плавных анимаций (только оформление, защита не меняется)", 0, y, cfg.Performance == "lite"); y += 28;
+            CheckBox perfFull = Chk(p, "Полный — все эффекты, даже на слабом ПК", 0, y, cfg.Performance == "full"); y += 28;
+            bool weakNow = Motion.WeakPc;
+            string perfWhy = Motion.Lite ? (weakNow ? "ПК слабый: 2 ядра или меньше, либо меньше 3,5 ГБ памяти" : "включён вручную или отключены эффекты Windows") : "тени и анимации включены";
+            Lbl(p, "Сейчас действует: " + (Motion.Lite ? "лёгкий" : "полный") + " (" + perfWhy + "). Выбор вступает в силу сразу после «Сохранить».", 0, y, 900, true); y += 34;
+            EventHandler onPerf = delegate (object so, EventArgs ev)
+            {
+                CheckBox box = so as CheckBox;
+                if (box == null || !box.Checked) return;
+                if (box != perfAuto) perfAuto.Checked = false;
+                if (box != perfLite) perfLite.Checked = false;
+                if (box != perfFull) perfFull.Checked = false;
+            };
+            perfAuto.CheckedChanged += onPerf; perfLite.CheckedChanged += onPerf; perfFull.CheckedChanged += onPerf;
             CheckBox joke = Chk(p, "Шутливые сообщения, когда ученик делает запрещённое (выключите, чтобы показывались обычные фразы)", 0, y, cfg.SarcasticMessages); y += 28;
             CheckBox intro = Chk(p, "Заставка при запуске лаунчера", 0, y, cfg.Intro); y += 38;
             Btn(p, "Показать пример сообщения", 0, y, 300, false, delegate

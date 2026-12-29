@@ -94,7 +94,7 @@ namespace SchoolShield
             Tool(forward, "\uE72A", 52, "Вперёд", delegate { Tab t = active; if (t != null && t.Core != null && t.Core.CanGoForward) t.Core.GoForward(); });
             Tool(reload, "\uE72C", 96, "Обновить", delegate { Tab t = active; if (t != null && t.Core != null) t.Core.Reload(); });
             Tool(home, "\uE80F", 140, "Домой", delegate { GoHome(); });
-            Tool(full, "\u26F6", 184, "Во весь экран", delegate { try { main.ToggleMaximize(); } catch { } });
+            Tool(full, "\uE740", 184, "Во весь экран", delegate { try { main.ToggleMaximize(); } catch { } });
             Tool(zOut, "\u2212", 228, "Меньше", delegate { ZoomStep(-0.1); });
             Tool(zReset, "100", 272, "Сбросить масштаб", delegate { ZoomReset(); });
             Tool(zIn, "+", 316, "Больше", delegate { ZoomStep(0.1); });
@@ -123,6 +123,8 @@ namespace SchoolShield
             shield.SetBounds(0, 10, 180, 28);
 
             plus.Font = Theme.UiFont(13f, FontStyle.Bold);
+            plus.Glyph = "\uE710";
+            plus.Text = "";
             plus.AutoSize = false;
             plus.SetBounds(6, 4, 36, 30);
             plus.Click += delegate { NewTab(null); };
@@ -156,7 +158,7 @@ namespace SchoolShield
         private void Tool(Button b, string glyph, int x, string tip, EventHandler click)
         {
             b.Text = glyph;
-            b.Font = Theme.IconFont(13);
+            b.Font = Theme.UiFont(12f, FontStyle.Bold);
             b.AutoSize = false;
             b.Cursor = Cursors.Hand;
             b.SetBounds(x, 6, 40, 36);

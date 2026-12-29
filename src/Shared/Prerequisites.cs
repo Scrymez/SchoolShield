@@ -69,6 +69,15 @@ namespace SchoolShield
             return File.Exists(Path.Combine(Environment.SystemDirectory, "vcruntime140_1.dll"));
         }
 
+        /// <summary>Which Visual C++ runtime files onnxruntime.dll needs are actually present in System32.</summary>
+        public static List<string> MissingVcFiles()
+        {
+            List<string> miss = new List<string>();
+            foreach (string f in new string[] { "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll" })
+                if (!File.Exists(Path.Combine(Environment.SystemDirectory, f))) miss.Add(f);
+            return miss;
+        }
+
         public static string WebView2Version()
         {
             string[] paths = new string[] {
@@ -118,7 +127,9 @@ namespace SchoolShield
             a.Id = "vc";
             a.Name = "Microsoft Visual C++ 2015–2022 (x64)";
             a.Ok = VcRuntimeOk();
+            List<string> missVc = MissingVcFiles();
             a.Detail = vc == null ? "не установлен" : "версия " + vc + (a.Ok ? "" : " — слишком старая, нужна " + VcRequired + " или новее");
+            if (missVc.Count > 0) a.Detail += "; нет в System32: " + string.Join(", ", missVc.ToArray());
             list.Add(a);
 
             string ort = installDir == null ? null : Path.Combine(installDir, "onnxruntime.dll");
@@ -225,6 +236,18 @@ namespace SchoolShield
             finally { if (temp) { try { File.Delete(path); } catch { } } }
         }
 
+        /// <summary>Update path: only the Visual C++ runtime that ONNX Runtime needs (it comes with the installer, no internet).</summary>
+        public static bool RepairVcOnly(string installDir, Action<string> log)
+        {
+            if (log == null) log = delegate { };
+            if (VcRuntimeOk()) return true;
+            if (!Environment.Is64BitOperatingSystem) { log("Visual C++ x64 не ставится на 32-битную систему"); return false; }
+            bool ok = RunInstaller(VcRedistUrl, Bundled(installDir, VcRedistFile), VcRedistFile, "/install /quiet /norestart", log, "Visual C++ 2015–2022");
+            Version after = VcRuntimeVersion();
+            log("Visual C++: после установки " + (after == null ? "msvcp140.dll не найден" : "версия " + after));
+            return ok && VcRuntimeOk();
+        }
+
         /// <summary>Installs whatever is missing. Needs administrator rights and internet. Returns true when everything is fine afterwards.</summary>
         public static bool Repair(string installDir, Action<string> log)
         {
@@ -235,7 +258,13 @@ namespace SchoolShield
             log("Система: " + (Environment.Is64BitOperatingSystem ? "64-битная" : "32-битная; Visual C++ x64 здесь не устанавливается"));
 
             if (!VcRuntimeOk() && Environment.Is64BitOperatingSystem)
-                RunInstaller(VcRedistUrl, Bundled(installDir, VcRedistFile), VcRedistFile, "/install /quiet /norestart", log, "Visual C++ 2015–2022");
+            {
+                bool vcInstalled = RunInstaller(VcRedistUrl, Bundled(installDir, VcRedistFile), VcRedistFile, "/install /quiet /norestart", log, "Visual C++ 2015–2022");
+                Version after = VcRuntimeVersion();
+                log("Visual C++: после установки " + (after == null ? "msvcp140.dll всё ещё не найден в System32" : "версия " + after) + (vcInstalled ? "" : ", установщик сообщил об ошибке"));
+                List<string> still = MissingVcFiles();
+                if (still.Count > 0) log("! onnxruntime.dll не загрузится без: " + string.Join(", ", still.ToArray()) + ". Если установщик вернул 3010 — перезагрузите компьютер и повторите.");
+            }
             if (!ModelOk())
             {
                 try
@@ -282,7 +311,7 @@ namespace SchoolShield
         {
             for (Exception e = ex; e != null; e = e.InnerException)
                 if (e is DllNotFoundException || e is BadImageFormatException || e is EntryPointNotFoundException)
-                    return "Не загружается onnxruntime.dll. Обычно не хватает Microsoft Visual C++ 2015–2022 (x64): нажмите «Исправить» в панели администратора.";
+                    return "Не загружается onnxruntime.dll (код 0x8007007E = не найдена она сама или её зависимость). Нужен Microsoft Visual C++ 2015–2022 x64: нажмите «Исправить» в панели администратора; если установщик попросит перезагрузку — перезагрузите компьютер.";
             return null;
         }
     }

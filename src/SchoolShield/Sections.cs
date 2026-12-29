@@ -802,9 +802,7 @@ namespace SchoolShield
                 g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
                 sf.Alignment = StringAlignment.Center;
                 sf.LineAlignment = StringAlignment.Center;
-                using (Font f = Theme.IconFont(36))
-                using (SolidBrush b = new SolidBrush(Theme.Danger))
-                    g.DrawString("", f, b, new Rectangle(0, 10, S, 70), sf);
+                Glyphs.Draw(g, "\uE72E", new RectangleF(38, 14, 44, 44), Theme.Danger);
                 using (Font f = Theme.UiFont(9))
                 using (SolidBrush b = new SolidBrush(Theme.Muted))
                     g.DrawString("скрыто", f, b, new Rectangle(0, 80, S, 30), sf);

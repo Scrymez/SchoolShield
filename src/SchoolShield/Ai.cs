@@ -41,6 +41,26 @@ namespace SchoolShield
 
         public static bool ModelPresent { get { return File.Exists(Release.ModelPath); } }
 
+        [System.Runtime.InteropServices.DllImport("kernel32", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr LoadLibrary(string name);
+
+        /// <summary>Pre-loads the native runtime from the install folder and reports precisely what is missing when it fails.</summary>
+        private static void EnsureRuntime()
+        {
+            string ort = Path.Combine(AppInfo.InstallDir ?? "", "onnxruntime.dll");
+            if (!File.Exists(ort)) ort = "onnxruntime.dll";
+            IntPtr h = LoadLibrary(ort);
+            if (h == IntPtr.Zero)
+            {
+                int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+                List<string> miss = Prerequisites.MissingVcFiles();
+                string why = err == 126 || err == 7
+                    ? "Не найдена сама onnxruntime.dll или её зависимость (код Win32 " + err + "). " + (miss.Count > 0 ? "В System32 нет: " + string.Join(", ", miss.ToArray()) + "." : "Файлы Visual C++ на месте — проверьте разрядность") 
+                    : "LoadLibrary вернул ошибку Win32 " + err + "; файл " + ort;
+                throw new DllNotFoundException(why);
+            }
+        }
+
         /// <summary>The shared engine, or null when the model/runtime is unavailable (the reason is in LastError).</summary>
         public static NsfwEngine TryGet()
         {
@@ -54,6 +74,7 @@ namespace SchoolShield
                     string actual = Downloader.Sha256Hex(Release.ModelPath);
                     if (!string.Equals(actual, Release.ModelSha256, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Файл модели повреждён (контрольная сумма не совпала).");
+                    EnsureRuntime();
                     instance = new NsfwEngine(Release.ModelPath);
                     LastError = "";
                     Log.Write("ai", "ИИ-фильтр загружен");

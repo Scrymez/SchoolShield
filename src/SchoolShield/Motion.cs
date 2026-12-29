@@ -392,6 +392,7 @@ namespace SchoolShield
         public static void Text(Graphics g, string text, Font font, Color color, RectangleF r, StringAlignment h, StringAlignment v, bool ellipsis)
         {
             if (string.IsNullOrEmpty(text)) return;
+            if (Glyphs.TryDraw(g, text, r, color, h, v)) return;
             using (StringFormat sf = new StringFormat())
             using (SolidBrush b = new SolidBrush(color))
             {

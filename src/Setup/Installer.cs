@@ -62,6 +62,12 @@ namespace SchoolShield.Setup
 
             Progress(82);
             if (DownloadModel) InstallPrerequisites();   // Visual C++, WebView2 and the AI model: downloaded here, not left to chance
+            else
+            {
+                // An update still brings the Visual C++ runtime (it is inside the installer): ONNX Runtime cannot load without it.
+                try { Prerequisites.RepairVcOnly(InstallDir, Log); }
+                catch (Exception ex) { Log("! Visual C++ при обновлении: " + ex.Message); }
+            }
 
             // Fresh install of the teacher edition: switch the 18+ filter on. Update: refresh it only if it was on before.
             if (IsTeacher && ApplyTeacherProtection && (!string.IsNullOrEmpty(Edition) || FilterWasOn()))
